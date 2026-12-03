@@ -921,4 +921,27 @@ footer {
 .level16-result-box button:hover {
     background: #6d28d9;
 }
+/* PHASE 17: LEVEL 3 INFORMATION */
+
+#level3InfoPanel {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 220px;
+    padding: 15px;
+    background: rgba(30, 20, 65, 0.95);
+    color: white;
+    border: 2px solid #a78bfa;
+    border-radius: 10px;
+    z-index: 5;
+}
+
+#level3InfoPanel h3 {
+    color: #c084fc;
+}
+
+#level3InfoPanel p {
+    font-size: 13px;
+    line-height: 1.5;
+}
 

@@ -4338,3 +4338,353 @@ level2Challenge.progress = 0;
 if (gameHUD.currentLevel === 2) {
     phase14Update(ctx);
 }
+// ========================================
+// PHASE 17: LEVEL 3 ENVIRONMENT
+// ========================================
+
+const level3Environment = {
+
+    backgroundColor: "#160d2b",
+
+    startPlatform: {
+        x: 35,
+        y: 485,
+        width: 130,
+        height: 20
+    },
+
+    destinationPlatform: {
+        x: 640,
+        y: 155,
+        width: 125,
+        height: 20
+    },
+
+    ground: {
+        x: 0,
+        y: 550,
+        width: 800,
+        height: 50
+    },
+
+    platforms: [
+        {
+            pivotX: 235,
+            pivotY: 405,
+            length: 160,
+            height: 18,
+            angle: 0,
+            speed: 0
+        },
+        {
+            pivotX: 430,
+            pivotY: 305,
+            length: 160,
+            height: 18,
+            angle: 0,
+            speed: 0
+        },
+        {
+            pivotX: 610,
+            pivotY: 215,
+            length: 130,
+            height: 18,
+            angle: 0,
+            speed: 0
+        }
+    ],
+
+    obstacles: [
+        {
+            x: 330,
+            y: 465,
+            width: 35,
+            height: 85
+        },
+        {
+            x: 530,
+            y: 390,
+            width: 35,
+            height: 80
+        }
+    ]
+};
+
+// Initialize Level 3
+function initializeLevel3() {
+
+    gameHUD.currentLevel = 3;
+    gameHUD.gameStatus = "Running";
+    gameHUD.playerStatus = "Playing";
+
+    gameHUD.timeLimit = 180;
+    gameHUD.remainingTime = 180;
+
+    gameHUD.maximumForce = 800;
+    gameHUD.remainingForce = 800;
+
+    gameHUD.progress = 0;
+
+    // Reset player
+    player.x = 65;
+    player.y = 445;
+    player.velocityX = 0;
+    player.velocityY = 0;
+    player.onGround = false;
+    player.isAlive = true;
+
+    // Reset all Level 3 platforms
+    level3Environment.platforms.forEach(platform => {
+        platform.angle = 0;
+        platform.speed = 0;
+    });
+
+    // Reset primary torque platform
+    platformAngle = 0;
+    angularVelocity = 0;
+    angularAcceleration = 0;
+    torque = 0;
+    appliedForce = 0;
+
+    if (typeof selectedForcePoint !== "undefined") {
+        selectedForcePoint = null;
+    }
+
+    if (typeof forceResource !== "undefined") {
+        resetForceResource(800);
+    }
+
+    console.log("Level 3 initialized successfully!");
+}
+
+// Draw Level 3 background
+function drawLevel3Background(ctx) {
+
+    const gradient = ctx.createLinearGradient(
+        0, 0, 800, 600
+    );
+
+    gradient.addColorStop(0, "#160d2b");
+    gradient.addColorStop(1, "#31245c");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 800, 600);
+
+    // Background grid
+    ctx.strokeStyle = "rgba(192, 132, 252, 0.15)";
+    ctx.lineWidth = 1;
+
+    for (let x = 0; x <= 800; x += 50) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 600);
+        ctx.stroke();
+    }
+
+    for (let y = 0; y <= 600; y += 50) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(800, y);
+        ctx.stroke();
+    }
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 25px Arial";
+    ctx.fillText("TORQUE TOWER - LEVEL 3", 225, 40);
+
+    ctx.font = "14px Arial";
+    ctx.fillStyle = "#c4b5fd";
+    ctx.fillText("ADVANCED ROTATION CHALLENGE", 270, 65);
+}
+
+// Draw Level 3 platform
+function drawLevel3Platform(ctx, platform, index) {
+
+    ctx.save();
+
+    ctx.translate(platform.pivotX, platform.pivotY);
+    ctx.rotate(platform.angle);
+
+    ctx.fillStyle = "#a78bfa";
+    ctx.shadowColor = "#c084fc";
+    ctx.shadowBlur = 15;
+
+    ctx.fillRect(
+        -platform.length / 2,
+        -platform.height / 2,
+        platform.length,
+        platform.height
+    );
+
+    ctx.restore();
+
+    // Platform pivot
+    ctx.beginPath();
+
+    ctx.arc(
+        platform.pivotX,
+        platform.pivotY,
+        9,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle = "#facc15";
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "12px Arial";
+
+    ctx.fillText(
+        "P" + (index + 1),
+        platform.pivotX - 8,
+        platform.pivotY - 18
+    );
+}
+
+// Draw starting platform
+function drawLevel3StartPlatform(ctx) {
+
+    const p = level3Environment.startPlatform;
+
+    ctx.fillStyle = "#22c55e";
+
+    ctx.fillRect(
+        p.x,
+        p.y,
+        p.width,
+        p.height
+    );
+}
+
+// Draw destination platform
+function drawLevel3Destination(ctx) {
+
+    const p = level3Environment.destinationPlatform;
+
+    ctx.save();
+
+    ctx.fillStyle = "#facc15";
+    ctx.shadowColor = "#facc15";
+    ctx.shadowBlur = 18;
+
+    ctx.fillRect(
+        p.x,
+        p.y,
+        p.width,
+        p.height
+    );
+
+    ctx.restore();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "13px Arial";
+
+    ctx.fillText(
+        "LEVEL 3 EXIT",
+        p.x + 15,
+        p.y - 10
+    );
+}
+
+// Draw Level 3 obstacles
+function drawLevel3Obstacles(ctx) {
+
+    level3Environment.obstacles.forEach(obstacle => {
+
+        ctx.fillStyle = "#ef4444";
+
+        ctx.fillRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height
+        );
+
+        ctx.fillStyle = "#fca5a5";
+
+        ctx.fillRect(
+            obstacle.x + 5,
+            obstacle.y + 5,
+            obstacle.width - 10,
+            8
+        );
+    });
+}
+
+// Draw ground
+function drawLevel3Ground(ctx) {
+
+    const g = level3Environment.ground;
+
+    ctx.fillStyle = "#475569";
+
+    ctx.fillRect(
+        g.x,
+        g.y,
+        g.width,
+        g.height
+    );
+}
+
+// Draw complete Level 3 environment
+function drawLevel3Environment(ctx) {
+
+    drawLevel3Background(ctx);
+
+    drawLevel3Ground(ctx);
+
+    drawLevel3StartPlatform(ctx);
+
+    level3Environment.platforms.forEach(
+        (platform, index) => {
+            drawLevel3Platform(ctx, platform, index);
+        }
+    );
+
+    drawLevel3Destination(ctx);
+
+    drawLevel3Obstacles(ctx);
+}
+
+// Level 3 obstacle collision
+function checkLevel3ObstacleCollision() {
+
+    for (const obstacle of level3Environment.obstacles) {
+
+        if (checkRectangleCollision(player, obstacle)) {
+
+            player.x = 65;
+            player.y = 445;
+
+            player.velocityX = 0;
+            player.velocityY = 0;
+
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Level 3 update function
+function level3Update(ctx) {
+
+    applyPlayerGravity();
+
+    checkGroundCollision();
+
+    checkLevel3ObstacleCollision();
+
+    checkScreenBoundaries();
+
+    drawLevel3Environment(ctx);
+
+    drawCollisionPlayer(ctx);
+}
+if (levelID === 3) {
+    initializeLevel3();
+}
+if (gameHUD.currentLevel === 3) {
+    level3Update(ctx);
+}
