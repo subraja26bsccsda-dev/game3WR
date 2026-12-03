@@ -488,3 +488,28 @@ footer {
 #forceControls button:hover {
     background: #0ea5e9;
 }
+
+/* PHASE 7 - COLLISION SYSTEM */
+
+.collision-info {
+    background: #172554;
+    color: white;
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+    margin: 10px;
+}
+
+.collision-info h3 {
+    color: #38bdf8;
+}
+
+.collision-danger {
+    color: #ff4757;
+    font-weight: bold;
+}
+
+.collision-safe {
+    color: #2ecc71;
+    font-weight: bold;
+}

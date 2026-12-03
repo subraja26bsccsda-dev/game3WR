@@ -1511,3 +1511,386 @@ drawTorqueHUD(ctx);
 
 // Phase 6 controls
 phase6Update(ctx);
+
+ // ==========================================
+ // PHASE 7 - COLLISION DETECTION SYSTEM
+ // ==========================================
+
+// Player properties
+let player = {
+    x: 100,
+    y: 200,
+    width: 30,
+    height: 40,
+    velocityX: 0,
+    velocityY: 0,
+    gravity: 0.5,
+    jumpPower: -10,
+    speed: 4,
+    onGround: false,
+    isColliding: false,
+    isAlive: true
+};
+
+// Ground properties
+let ground = {
+    x: 0,
+    y: 550,
+    width: 800,
+    height: 50
+};
+
+// Obstacle collection
+let obstacles = [
+    {
+        x: 550,
+        y: 490,
+        width: 35,
+        height: 60
+    },
+    {
+        x: 680,
+        y: 470,
+        width: 40,
+        height: 80
+    }
+];
+
+// Collision status
+let collisionStatus = "No Collision";
+
+// ==========================================
+// RECTANGLE COLLISION DETECTION
+// ==========================================
+
+function checkRectangleCollision(a, b) {
+
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
+
+}
+
+// ==========================================
+// PLAYER GRAVITY
+// ==========================================
+
+function applyPlayerGravity() {
+
+    if (!player.isAlive) return;
+
+    player.velocityY += player.gravity;
+
+    // Maximum falling speed
+    player.velocityY = Math.min(
+        player.velocityY,
+        12
+    );
+
+    player.y += player.velocityY;
+
+    player.x += player.velocityX;
+
+    // Friction
+    player.velocityX *= 0.85;
+
+}
+
+// ==========================================
+// GROUND COLLISION
+// ==========================================
+
+function checkGroundCollision() {
+
+    player.onGround = false;
+
+    if (checkRectangleCollision(player, ground)) {
+
+        player.y = ground.y - player.height;
+
+        player.velocityY = 0;
+
+        player.onGround = true;
+
+        collisionStatus = "Ground Collision";
+    }
+
+}
+
+// ==========================================
+// PLATFORM COLLISION
+// ==========================================
+
+function checkPlatformCollision() {
+
+    // Find the player's previous bottom position
+    let previousBottom =
+        player.y - player.velocityY + player.height;
+
+    // Convert player center to platform local coordinates
+    let centerX = player.x + player.width / 2;
+    let dx = centerX - platformPivotX;
+
+    let cos = Math.cos(platformAngle);
+    let sin = Math.sin(platformAngle);
+
+    let localX = dx * cos;
+    let localY = -dx * sin;
+
+    // Approximate top surface of rotating platform
+    let platformTopY =
+        platformPivotY +
+        localX * Math.sin(platformAngle) -
+        10 * Math.cos(platformAngle);
+
+    let platformLeftX =
+        platformPivotX -
+        (platformLength / 2) * Math.cos(platformAngle);
+
+    let platformRightX =
+        platformPivotX +
+        (platformLength / 2) * Math.cos(platformAngle);
+
+    let playerBottom = player.y + player.height;
+
+    if (
+        player.velocityY >= 0 &&
+        previousBottom <= platformTopY + 5 &&
+        playerBottom >= platformTopY &&
+        centerX >= Math.min(platformLeftX, platformRightX) &&
+        centerX <= Math.max(platformLeftX, platformRightX)
+    ) {
+
+        player.y = platformTopY - player.height;
+
+        player.velocityY = 0;
+
+        player.onGround = true;
+
+        collisionStatus = "Platform Collision";
+
+    }
+
+}
+
+// ==========================================
+// OBSTACLE COLLISION
+// ==========================================
+
+function checkObstacleCollision() {
+
+    player.isColliding = false;
+
+    for (let obstacle of obstacles) {
+
+        if (checkRectangleCollision(player, obstacle)) {
+
+            player.isColliding = true;
+
+            collisionStatus = "Obstacle Collision";
+
+            // Stop horizontal movement
+            player.velocityX = 0;
+
+            // Reset player position
+            player.x = 100;
+            player.y = 200;
+
+            player.velocityY = 0;
+
+            return;
+
+        }
+
+    }
+
+}
+
+// ==========================================
+// SCREEN BOUNDARY COLLISION
+// ==========================================
+
+function checkScreenBoundaries() {
+
+    if (player.x < 0) {
+        player.x = 0;
+        player.velocityX = 0;
+    }
+
+    if (player.x + player.width > canvas.width) {
+
+        player.x = canvas.width - player.width;
+
+        player.velocityX = 0;
+
+    }
+
+}
+
+// ==========================================
+// PLAYER MOVEMENT CONTROLS
+// ==========================================
+
+document.addEventListener("keydown", function(event) {
+
+    if (event.key === "ArrowRight") {
+        player.velocityX = player.speed;
+    }
+
+    if (event.key === "ArrowLeft") {
+        player.velocityX = -player.speed;
+    }
+
+    if (
+        event.code === "Space" &&
+        player.onGround &&
+        player.isAlive
+    ) {
+
+        player.velocityY = player.jumpPower;
+
+        player.onGround = false;
+
+    }
+
+});
+
+// ==========================================
+// DRAW PLAYER
+// ==========================================
+
+function drawCollisionPlayer(ctx) {
+
+    ctx.fillStyle = player.isColliding
+        ? "#ff0000"
+        : "#f1c40f";
+
+    ctx.fillRect(
+        player.x,
+        player.y,
+        player.width,
+        player.height
+    );
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+
+    ctx.strokeRect(
+        player.x,
+        player.y,
+        player.width,
+        player.height
+    );
+
+}
+
+// ==========================================
+// DRAW GROUND
+// ==========================================
+
+function drawCollisionGround(ctx) {
+
+    ctx.fillStyle = "#64748b";
+
+    ctx.fillRect(
+        ground.x,
+        ground.y,
+        ground.width,
+        ground.height
+    );
+
+}
+
+// ==========================================
+// DRAW OBSTACLES
+// ==========================================
+
+function drawCollisionObstacles(ctx) {
+
+    ctx.fillStyle = "#e74c3c";
+
+    for (let obstacle of obstacles) {
+
+        ctx.fillRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height
+        );
+
+    }
+
+}
+
+// ==========================================
+// COLLISION HUD
+// ==========================================
+
+function drawCollisionHUD(ctx) {
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "16px Arial";
+
+    ctx.fillText(
+        "Collision Status: " + collisionStatus,
+        20,
+        220
+    );
+
+    ctx.fillText(
+        "Player Grounded: " + (player.onGround ? "Yes" : "No"),
+        20,
+        245
+    );
+
+}
+
+// ==========================================
+// PHASE 7 UPDATE FUNCTION
+// ==========================================
+
+function phase7Update(ctx) {
+
+    collisionStatus = "No Collision";
+
+    applyPlayerGravity();
+
+    checkGroundCollision();
+
+    checkPlatformCollision();
+
+    checkObstacleCollision();
+
+    checkScreenBoundaries();
+
+    drawCollisionGround(ctx);
+
+    drawCollisionObstacles(ctx);
+
+    drawCollisionPlayer(ctx);
+
+    drawCollisionHUD(ctx);
+
+}
+phase7Update(ctx);
+function gameLoop() {
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Phase 5 - Torque physics
+    updateTorquePhysics();
+
+    // Phase 4 - Rotating platform
+    drawTorquePlatform(ctx);
+
+    // Phase 6 - Force controls
+    phase6Update(ctx);
+
+    // Phase 7 - Collision detection
+    phase7Update(ctx);
+
+    requestAnimationFrame(gameLoop);
+}
