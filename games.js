@@ -4099,3 +4099,242 @@ function applySelectedForce() {
     );
 }
 initializePhase15();
+// ========================================
+// PHASE 16: LEVEL 2 CHALLENGE SYSTEM
+// ========================================
+
+const level2Challenge = {
+    completed: false,
+    failed: false,
+    progress: 0
+};
+
+// Check whether both switches are activated
+function areBothSwitchesActivated() {
+
+    return level2Switches.every(sw => sw.activated);
+}
+
+// Check whether both platforms have reached their target angles
+function areLevel2PlatformsReady() {
+
+    return level2Environment.platforms.every(platform => {
+
+        return Math.abs(platform.angle) >= 0.45;
+    });
+}
+
+// Check whether player reaches destination
+function checkLevel2Destination() {
+
+    const destination = level2Environment.destinationPlatform;
+
+    return (
+        player.x + player.width > destination.x &&
+        player.x < destination.x + destination.width &&
+        player.y + player.height >= destination.y &&
+        player.y + player.height <= destination.y + 25 &&
+        player.velocityY >= 0
+    );
+}
+
+// Update challenge progress
+function updateLevel2Challenge() {
+
+    if (level2Challenge.completed || level2Challenge.failed) {
+        return;
+    }
+
+    let progress = 0;
+
+    // Switch activation: 40%
+    const activatedSwitches =
+        level2Switches.filter(sw => sw.activated).length;
+
+    progress += (activatedSwitches / 2) * 40;
+
+    // Platform rotation: 30%
+    const readyPlatforms =
+        level2Environment.platforms.filter(
+            platform => Math.abs(platform.angle) >= 0.45
+        ).length;
+
+    progress += (readyPlatforms / 2) * 30;
+
+    // Reaching destination: 30%
+    if (checkLevel2Destination()) {
+        progress += 30;
+    }
+
+    level2Challenge.progress = Math.round(progress);
+
+    gameHUD.progress = level2Challenge.progress;
+
+    updateLevel2ChallengeDisplay();
+
+    if (
+        areBothSwitchesActivated() &&
+        areLevel2PlatformsReady() &&
+        checkLevel2Destination()
+    ) {
+        completeLevel2Challenge();
+    }
+
+    if (gameHUD.gameStatus === "Failed") {
+        failLevel2Challenge();
+    }
+}
+
+// Update challenge information on screen
+function updateLevel2ChallengeDisplay() {
+
+    const progressText =
+        document.getElementById("level2ChallengeProgress");
+
+    const objective =
+        document.getElementById("level2ChallengeObjective");
+
+    if (progressText) {
+        progressText.textContent =
+            "Challenge Progress: " +
+            level2Challenge.progress + "%";
+    }
+
+    if (objective) {
+
+        if (!areBothSwitchesActivated()) {
+            objective.textContent =
+                "Objective: Activate both environmental switches.";
+        } else if (!areLevel2PlatformsReady()) {
+            objective.textContent =
+                "Objective: Rotate both platforms.";
+        } else {
+            objective.textContent =
+                "Final Objective: Reach the destination!";
+        }
+    }
+}
+
+// Complete Level 2
+function completeLevel2Challenge() {
+
+    if (level2Challenge.completed) return;
+
+    level2Challenge.completed = true;
+    level2Challenge.progress = 100;
+
+    gameHUD.progress = 100;
+    gameHUD.gameStatus = "Level Completed";
+    gameHUD.playerStatus = "Completed";
+
+    if (typeof completeSelectedLevel === "function") {
+        completeSelectedLevel();
+    }
+
+    showLevel2Result(true);
+}
+
+// Fail Level 2
+function failLevel2Challenge() {
+
+    if (level2Challenge.completed || level2Challenge.failed) {
+        return;
+    }
+
+    level2Challenge.failed = true;
+
+    gameHUD.gameStatus = "Failed";
+    gameHUD.playerStatus = "Failed";
+
+    showLevel2Result(false);
+}
+
+// Display result panel
+function showLevel2Result(success) {
+
+    const panel = document.getElementById("level16Result");
+    const title = document.getElementById("level16ResultTitle");
+    const message = document.getElementById("level16ResultMessage");
+
+    if (!panel || !title || !message) return;
+
+    panel.style.display = "flex";
+
+    if (success) {
+        title.textContent = "LEVEL 2 COMPLETED!";
+        message.textContent =
+            "Excellent! You activated both switches, managed your force energy, and reached the destination. Level 3 is unlocked.";
+    } else {
+        title.textContent = "LEVEL 2 FAILED!";
+        message.textContent =
+            "You ran out of time or failed the challenge. Try again!";
+    }
+}
+
+// Restart Level 2
+function restartLevel2Challenge() {
+
+    level2Challenge.completed = false;
+    level2Challenge.failed = false;
+    level2Challenge.progress = 0;
+
+    const panel = document.getElementById("level16Result");
+
+    if (panel) {
+        panel.style.display = "none";
+    }
+
+    initializeLevel2();
+
+    resetLevel2Switches();
+    initializePhase15();
+
+    gameHUD.gameStatus = "Running";
+    gameHUD.playerStatus = "Playing";
+
+    const canvas = document.getElementById("gameCanvas");
+
+    if (canvas) {
+        canvas.style.display = "block";
+    }
+
+    updateLevel2ChallengeDisplay();
+}
+function phase14Update(ctx) {
+
+    if (
+        level2Challenge.completed ||
+        level2Challenge.failed
+    ) {
+        return;
+    }
+
+    updateLevel2SwitchPlatforms();
+
+    checkLevel2SwitchCollisions();
+
+    applyPlayerGravity();
+
+    checkGroundCollision();
+
+    checkLevel2ObstacleCollision();
+
+    checkScreenBoundaries();
+
+    drawLevel2EnvironmentWithSwitches(ctx);
+
+    drawCollisionPlayer(ctx);
+
+    updateLevel2SwitchStatus();
+
+    updateLevel2Challenge();
+}
+resetLevel2Switches();
+initializePhase15();
+
+level2Challenge.completed = false;
+level2Challenge.failed = false;
+level2Challenge.progress = 0;
+if (gameHUD.currentLevel === 2) {
+    phase14Update(ctx);
+}
