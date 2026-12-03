@@ -971,5 +971,41 @@ resetWeightSystem();
 if (gameHUD.currentLevel === 3) {
     phase18Update(ctx);
 }
+/* PHASE 19: ADVANCED MECHANICS PANEL */
+
+#phase19Panel {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 220px;
+    padding: 15px;
+    background: rgba(30, 20, 65, 0.95);
+    color: white;
+    border: 2px solid #f97316;
+    border-radius: 10px;
+    z-index: 6;
+}
+
+#phase19Panel h3 {
+    color: #f97316;
+}
+
+#phase19Panel p {
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#phase19Panel button {
+    padding: 10px;
+    background: #7c3aed;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#phase19Panel button:hover {
+    background: #6d28d9;
+}
 
 

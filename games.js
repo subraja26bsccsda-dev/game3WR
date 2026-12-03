@@ -4995,3 +4995,282 @@ if (weightCanvas) {
         });
     });
 }
+// ========================================
+// PHASE 19: MOVING OBSTACLES
+// ========================================
+
+const level3MovingObstacles = [
+    {
+        x: 330,
+        y: 350,
+        width: 35,
+        height: 35,
+        minX: 300,
+        maxX: 450,
+        speed: 2.0,
+        direction: 1,
+        color: "#ef4444"
+    },
+    {
+        x: 550,
+        y: 250,
+        width: 35,
+        height: 35,
+        minX: 500,
+        maxX: 680,
+        speed: 1.5,
+        direction: -1,
+        color: "#f97316"
+    }
+];
+
+// Reset moving obstacles
+function resetLevel3MovingObstacles() {
+
+    level3MovingObstacles[0].x = 330;
+    level3MovingObstacles[0].direction = 1;
+
+    level3MovingObstacles[1].x = 550;
+    level3MovingObstacles[1].direction = -1;
+}
+
+// Update obstacle movement
+function updateLevel3MovingObstacles() {
+
+    level3MovingObstacles.forEach(obstacle => {
+
+        obstacle.x += obstacle.speed * obstacle.direction;
+
+        if (obstacle.x >= obstacle.maxX) {
+            obstacle.x = obstacle.maxX;
+            obstacle.direction = -1;
+        }
+
+        if (obstacle.x <= obstacle.minX) {
+            obstacle.x = obstacle.minX;
+            obstacle.direction = 1;
+        }
+    });
+}
+
+// Draw moving obstacles
+function drawLevel3MovingObstacles(ctx) {
+
+    level3MovingObstacles.forEach(obstacle => {
+
+        ctx.save();
+
+        ctx.fillStyle = obstacle.color;
+        ctx.shadowColor = obstacle.color;
+        ctx.shadowBlur = 15;
+
+        ctx.fillRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height
+        );
+
+        ctx.restore();
+
+        // Warning symbol
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 16px Arial";
+
+        ctx.fillText(
+            "!",
+            obstacle.x + 12,
+            obstacle.y + 23
+        );
+    });
+}
+
+// Check collision with moving obstacles
+function checkLevel3MovingObstacleCollision() {
+
+    for (const obstacle of level3MovingObstacles) {
+
+        if (checkRectangleCollision(player, obstacle)) {
+
+            player.x = 65;
+            player.y = 445;
+
+            player.velocityX = 0;
+            player.velocityY = 0;
+
+            return true;
+        }
+    }
+
+    return false;
+}
+// ========================================
+// PHASE 19: ADVANCED TORQUE MECHANICS
+// ========================================
+
+const advancedTorqueSystem = {
+    maximumTorque: 12000,
+    currentTorque: 0,
+    torqueMultiplier: 1.5,
+    balanceMode: false
+};
+
+// Calculate advanced torque
+function calculateAdvancedTorque(object, platform) {
+
+    const distanceFromPivot = object.x - platform.pivotX;
+
+    const force = object.weight * weightSystem.gravity;
+
+    return -distanceFromPivot * force *
+        advancedTorqueSystem.torqueMultiplier;
+}
+
+// Calculate torque for each Level 3 platform
+function updateAdvancedTorque() {
+
+    let totalTorque = 0;
+
+    level3Environment.platforms.forEach((platform, index) => {
+
+        let platformTorque = 0;
+
+        weightSystem.objects.forEach(object => {
+
+            if (object.platformIndex === index) {
+
+                platformTorque += calculateAdvancedTorque(
+                    object,
+                    platform
+                );
+            }
+        });
+
+        totalTorque += platformTorque;
+
+        // Apply the calculated torque to the platform
+        const inertia = Math.max(
+            500,
+            platform.length * platform.length * 2
+        );
+
+        const acceleration = platformTorque / inertia * 0.0001;
+
+        platform.speed += acceleration;
+
+        platform.speed = Math.max(
+            -0.03,
+            Math.min(0.03, platform.speed)
+        );
+    });
+
+    advancedTorqueSystem.currentTorque = totalTorque;
+}
+
+// Draw advanced torque information
+function drawAdvancedTorqueHUD(ctx) {
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+    ctx.fillRect(15, 165, 220, 75);
+
+    ctx.fillStyle = "#facc15";
+    ctx.font = "bold 14px Arial";
+
+    ctx.fillText("ADVANCED TORQUE", 25, 188);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "12px Arial";
+
+    ctx.fillText(
+        "Torque: " +
+        Math.round(advancedTorqueSystem.currentTorque),
+        25,
+        212
+    );
+
+    ctx.fillText(
+        "Mode: " +
+        (advancedTorqueSystem.balanceMode ? "BALANCE" : "NORMAL"),
+        25,
+        230
+    );
+
+    ctx.restore();
+}
+
+// Toggle balance mode
+function toggleAdvancedBalanceMode() {
+
+    advancedTorqueSystem.balanceMode =
+        !advancedTorqueSystem.balanceMode;
+
+    if (advancedTorqueSystem.balanceMode) {
+        advancedTorqueSystem.torqueMultiplier = 0.5;
+    } else {
+        advancedTorqueSystem.torqueMultiplier = 1.5;
+    }
+}
+// ========================================
+// PHASE 19: COMBINED LEVEL 3 UPDATE
+// ========================================
+
+function phase19Update(ctx) {
+
+    if (gameHUD.gameStatus !== "Running") {
+        return;
+    }
+
+    // Update moving hazards
+    updateLevel3MovingObstacles();
+
+    // Update weight distribution and torque
+    updateWeightDistribution();
+
+    updateAdvancedTorque();
+
+    // Apply platform rotation
+    level3Environment.platforms.forEach(platform => {
+
+        platform.angle += platform.speed;
+
+        platform.speed *= 0.985;
+
+        platform.angle = Math.max(
+            -0.6,
+            Math.min(0.6, platform.angle)
+        );
+    });
+
+    // Player physics
+    applyPlayerGravity();
+
+    checkGroundCollision();
+
+    checkLevel3ObstacleCollision();
+
+    checkLevel3MovingObstacleCollision();
+
+    checkScreenBoundaries();
+
+    // Draw environment
+    drawLevel3Environment(ctx);
+
+    drawLevel3MovingObstacles(ctx);
+
+    drawWeightObjects(ctx);
+
+    drawWeightHUD(ctx);
+
+    drawAdvancedTorqueHUD(ctx);
+
+    drawCollisionPlayer(ctx);
+}
+resetLevel3MovingObstacles();
+
+advancedTorqueSystem.currentTorque = 0;
+advancedTorqueSystem.balanceMode = false;
+advancedTorqueSystem.torqueMultiplier = 1.5;if (gameHUD.currentLevel === 3) {
+    phase19Update(ctx);
+}
