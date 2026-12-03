@@ -2624,3 +2624,445 @@ const container = document.getElementById(
     "levelCards"
 );
 completeSelectedLevel();
+
+// ==========================================
+// PHASE 10 - LEVEL 1 ENVIRONMENT
+// ==========================================
+
+// Level 1 Environment Settings
+
+const level1Environment = {
+
+    backgroundColor: "#0f172a",
+
+    towerWidth: 700,
+    towerHeight: 500,
+
+    startPlatform: {
+        x: 45,
+        y: 450,
+        width: 160,
+        height: 20
+    },
+
+    rotatingPlatform: {
+        pivotX: 400,
+        pivotY: 350,
+        length: 300,
+        height: 20
+    },
+
+    destinationPlatform: {
+        x: 600,
+        y: 230,
+        width: 150,
+        height: 20
+    },
+
+    ground: {
+        x: 0,
+        y: 550,
+        width: 800,
+        height: 50
+    }
+
+};
+
+// ==========================================
+// INITIALIZE LEVEL 1
+// ==========================================
+
+function initializeLevel1() {
+
+    // Set current level
+    gameHUD.currentLevel = 1;
+
+    gameHUD.gameStatus = "Running";
+
+    gameHUD.playerStatus = "Playing";
+
+    gameHUD.isCompleted = false;
+
+    gameHUD.progress = 0;
+
+    gameHUD.remainingTime = 120;
+
+    gameHUD.remainingForce = 500;
+
+    lastTimerUpdate = 0;
+
+    // Reset rotating platform
+    platformPivotX =
+        level1Environment.rotatingPlatform.pivotX;
+
+    platformPivotY =
+        level1Environment.rotatingPlatform.pivotY;
+
+    platformLength =
+        level1Environment.rotatingPlatform.length;
+
+    platformAngle = 0;
+
+    angularVelocity = 0;
+
+    angularAcceleration = 0;
+
+    torque = 0;
+
+    appliedForce = 0;
+
+    // Reset player
+    player.x = 80;
+    player.y = 410;
+
+    player.velocityX = 0;
+    player.velocityY = 0;
+
+    player.onGround = false;
+
+    player.isAlive = true;
+
+    player.isColliding = false;
+
+    // Reset force controls
+    selectedForcePoint = null;
+
+    isForceSelected = false;
+
+    showForceArrow = false;
+
+    console.log("Level 1 Initialized");
+
+}
+
+// ==========================================
+// DRAW TOWER BACKGROUND
+// ==========================================
+
+function drawLevel1Background(ctx) {
+
+    const gradient = ctx.createLinearGradient(
+        0, 0, 0, canvas.height
+    );
+
+    gradient.addColorStop(0, "#0f172a");
+
+    gradient.addColorStop(1, "#1e3a8a");
+
+    ctx.fillStyle = gradient;
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    // Tower walls
+    ctx.fillStyle = "#334155";
+
+    ctx.fillRect(20, 80, 15, 470);
+
+    ctx.fillRect(canvas.width - 35, 80, 15, 470);
+
+    // Background decoration
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+
+    ctx.lineWidth = 1;
+
+    for (let y = 100; y < 500; y += 60) {
+
+        ctx.beginPath();
+
+        ctx.moveTo(35, y);
+
+        ctx.lineTo(canvas.width - 35, y);
+
+        ctx.stroke();
+
+    }
+
+    // Tower title
+    ctx.fillStyle = "#38bdf8";
+
+    ctx.font = "bold 22px Arial";
+
+    ctx.fillText(
+        "TORQUE TOWER - LEVEL 1",
+        290,
+        45
+    );
+
+}
+
+// ==========================================
+// DRAW START PLATFORM
+// ==========================================
+
+function drawLevel1StartPlatform(ctx) {
+
+    const p = level1Environment.startPlatform;
+
+    ctx.fillStyle = "#16a34a";
+
+    ctx.fillRect(
+        p.x,
+        p.y,
+        p.width,
+        p.height
+    );
+
+    ctx.strokeStyle = "#ffffff";
+
+    ctx.lineWidth = 2;
+
+    ctx.strokeRect(
+        p.x,
+        p.y,
+        p.width,
+        p.height
+    );
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.font = "12px Arial";
+
+    ctx.fillText(
+        "START",
+        p.x + 55,
+        p.y - 10
+    );
+
+}
+
+// ==========================================
+// DRAW DESTINATION PLATFORM
+// ==========================================
+
+function drawLevel1Destination(ctx) {
+
+    const p = level1Environment.destinationPlatform;
+
+    ctx.fillStyle = "#eab308";
+
+    ctx.fillRect(
+        p.x,
+        p.y,
+        p.width,
+        p.height
+    );
+
+    ctx.strokeStyle = "#ffffff";
+
+    ctx.lineWidth = 2;
+
+    ctx.strokeRect(
+        p.x,
+        p.y,
+        p.width,
+        p.height
+    );
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.font = "12px Arial";
+
+    ctx.fillText(
+        "FINISH",
+        p.x + 50,
+        p.y - 10
+    );
+
+}
+
+// ==========================================
+// DRAW FIXED PIVOT
+// ==========================================
+
+function drawLevel1Pivot(ctx) {
+
+    ctx.beginPath();
+
+    ctx.arc(
+        platformPivotX,
+        platformPivotY,
+        12,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle = "#facc15";
+
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffffff";
+
+    ctx.lineWidth = 3;
+
+    ctx.stroke();
+
+    // Pivot label
+    ctx.fillStyle = "#ffffff";
+
+    ctx.font = "13px Arial";
+
+    ctx.fillText(
+        "FIXED PIVOT",
+        platformPivotX - 42,
+        platformPivotY + 30
+    );
+
+}
+
+// ==========================================
+// DRAW LEVEL 1 GROUND
+// ==========================================
+
+function drawLevel1Ground(ctx) {
+
+    const g = level1Environment.ground;
+
+    ctx.fillStyle = "#475569";
+
+    ctx.fillRect(
+        g.x,
+        g.y,
+        g.width,
+        g.height
+    );
+
+    ctx.fillStyle = "#94a3b8";
+
+    ctx.fillRect(
+        g.x,
+        g.y,
+        g.width,
+        5
+    );
+
+}
+
+// ==========================================
+// DRAW LEVEL 1 ENVIRONMENT
+// ==========================================
+
+function drawLevel1Environment(ctx) {
+
+    drawLevel1Background(ctx);
+
+    drawLevel1Ground(ctx);
+
+    drawLevel1StartPlatform(ctx);
+
+    drawLevel1Destination(ctx);
+
+    // Draw rotating platform using Phase 5
+    drawTorquePlatform(ctx);
+
+    drawLevel1Pivot(ctx);
+
+}
+
+// ==========================================
+// CHECK LEVEL 1 DESTINATION
+// ==========================================
+
+function checkLevel1Destination() {
+
+    const destination =
+        level1Environment.destinationPlatform;
+
+    if (
+        player.x + player.width > destination.x &&
+        player.x < destination.x + destination.width &&
+        player.y + player.height >= destination.y &&
+        player.y + player.height <= destination.y + 15 &&
+        player.velocityY >= 0
+    ) {
+
+        player.y = destination.y - player.height;
+
+        player.velocityY = 0;
+
+        player.onGround = true;
+
+        updateGameProgress(100);
+
+        return true;
+
+    }
+
+    return false;
+
+}
+
+// ==========================================
+// LEVEL 1 MAIN UPDATE
+// ==========================================
+
+function level1Update(ctx) {
+
+    drawLevel1Environment(ctx);
+
+    // Draw player and collision elements
+    drawCollisionPlayer(ctx);
+
+    // Check destination
+    if (
+        !gameHUD.isCompleted &&
+        checkLevel1Destination()
+    ) {
+
+        completeSelectedLevel();
+
+        console.log("LEVEL 1 COMPLETED!");
+
+    }
+
+}
+if (levelID === 1) {
+    initializeLevel1();
+}
+function gameLoop(timestamp) {
+
+    if (gameHUD.gameStatus !== "Running") {
+        return;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (gameHUD.currentLevel === 1) {
+
+        // Phase 10 - Level 1 Environment
+        drawLevel1Environment(ctx);
+
+        // Phase 7 - Player Physics
+        applyPlayerGravity();
+
+        checkGroundCollision();
+
+        checkPlatformCollision();
+
+        checkObstacleCollision();
+
+        checkScreenBoundaries();
+
+        // Draw player
+        drawCollisionPlayer(ctx);
+
+        // Phase 6 - Force Controls
+        phase6Update(ctx);
+
+        // Check finish
+        if (checkLevel1Destination()) {
+            completeSelectedLevel();
+            return;
+        }
+
+        // Phase 8 - HUD
+        phase8Update(ctx, timestamp);
+
+    }
+
+    requestAnimationFrame(gameLoop);
+}

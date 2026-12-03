@@ -644,3 +644,31 @@ footer {
     }
 }
 
+/* =================================
+   PHASE 10 - LEVEL 1 ENVIRONMENT
+================================= */
+
+#gameCanvas {
+    display: block;
+    margin: 20px auto;
+    max-width: 100%;
+    background: #0f172a;
+    border: 3px solid #38bdf8;
+    border-radius: 10px;
+}
+
+.level1-info {
+    background: #172554;
+    color: white;
+    padding: 12px;
+    text-align: center;
+    border-radius: 10px;
+    margin: 10px auto;
+    max-width: 600px;
+}
+
+.level1-info h2 {
+    color: #38bdf8;
+}
+
+
