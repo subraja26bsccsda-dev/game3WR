@@ -677,3 +677,33 @@ if (tutorialStep < torqueTutorial.length - 1) { tutorialStep++; updateTutorialCo
             Avoid the moving hazards!
         </p>
     </div>
+    <!-- PHASE 24: LEVEL 4 FINAL CHALLENGE PANEL -->
+
+    <div id="level4ChallengePanel">
+        <h3>Level 4 – Final Challenge</h3>
+
+        <p id="level4Objective">
+            Rotate all three platforms by applying torque.
+        </p>
+
+        <div class="level4-progress-background">
+            <div id="level4ProgressBar"></div>
+        </div>
+
+        <p>
+            Progress:
+            <span id="level4ProgressText">0%</span>
+        </p>
+    </div>
+
+    <!-- LEVEL 4 RESULT PANEL -->
+
+    <div id="level4ResultPanel">
+        <h2>Torque Tower – Final Result</h2>
+
+        <p id="level4ResultMessage"></p>
+
+        <button onclick="restartLevel4Challenge()">
+            Play Again
+        </button>
+    </div>

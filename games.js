@@ -6370,3 +6370,282 @@ initializeLevel4Torque();
 resetLevel4MovingObstacles();
 phase22Update(ctx);
 phase23Update(ctx);
+
+// ==========================================
+// PHASE 24: LEVEL 4 FINAL CHALLENGE
+// ==========================================
+
+const level4Challenge = {
+    completed: false,
+    failed: false,
+    progress: 0,
+    platformsReady: false,
+    hazardsCleared: false,
+    destinationReached: false
+};
+
+// Reset Level 4 challenge
+function resetLevel4Challenge() {
+    level4Challenge.completed = false;
+    level4Challenge.failed = false;
+    level4Challenge.progress = 0;
+    level4Challenge.platformsReady = false;
+    level4Challenge.hazardsCleared = false;
+    level4Challenge.destinationReached = false;
+
+    const resultPanel = document.getElementById(
+        "level4ResultPanel"
+    );
+
+    if (resultPanel) {
+        resultPanel.style.display = "none";
+    }
+
+    updateLevel4ChallengeDisplay();
+}
+
+// Check whether all three platforms have rotated sufficiently
+function checkLevel4Platforms() {
+    return level4Environment.platforms.every(platform => {
+        return Math.abs(platform.angle) >= 0.20;
+    });
+}
+
+// Check whether the player has enough force energy
+function checkLevel4Energy() {
+    if (typeof forceResource !== "undefined") {
+        return forceResource.remaining > 0;
+    }
+
+    return gameHUD.remainingForce > 0;
+}
+
+// Check destination collision
+function checkLevel4Destination() {
+    const destination = level4Environment.destination;
+
+    const touching =
+        player.x + player.width > destination.x &&
+        player.x < destination.x + destination.width &&
+        player.y + player.height >= destination.y &&
+        player.y <= destination.y + 25;
+
+    if (
+        touching &&
+        level4Challenge.platformsReady &&
+        level4Challenge.hazardsCleared &&
+        checkLevel4Energy()
+    ) {
+        level4Challenge.destinationReached = true;
+        completeLevel4Challenge();
+    }
+}
+
+// Update Level 4 challenge progress
+function updateLevel4Challenge() {
+    if (
+        level4Challenge.completed ||
+        level4Challenge.failed
+    ) {
+        return;
+    }
+
+    level4Challenge.platformsReady =
+        checkLevel4Platforms();
+
+    // Require all platforms to be rotated
+    const platformProgress = level4Environment.platforms.reduce(
+        (total, platform) => {
+            return total +
+                Math.min(Math.abs(platform.angle) / 0.20, 1);
+        },
+        0
+    );
+
+    const rotationPercentage =
+        (platformProgress / 3) * 60;
+
+    // Track hazards without allowing repeated hits to block progress
+    level4Challenge.hazardsCleared =
+        level4HazardSystem.collisionCount <= 3;
+
+    const hazardPercentage =
+        level4Challenge.hazardsCleared ? 20 : 0;
+
+    // Check force energy
+    const energyPercentage =
+        checkLevel4Energy() ? 20 : 0;
+
+    let progress = Math.round(
+        rotationPercentage +
+        hazardPercentage +
+        energyPercentage
+    );
+
+    if (level4Challenge.destinationReached) {
+        progress = 100;
+    }
+
+    level4Challenge.progress = progress;
+    gameHUD.progress = progress;
+
+    updateLevel4ChallengeDisplay();
+}
+
+// Update challenge panel
+function updateLevel4ChallengeDisplay() {
+    const objective = document.getElementById(
+        "level4Objective"
+    );
+
+    const progressBar = document.getElementById(
+        "level4ProgressBar"
+    );
+
+    const progressText = document.getElementById(
+        "level4ProgressText"
+    );
+
+    if (objective) {
+        if (level4Challenge.completed) {
+            objective.textContent =
+                "Congratulations! Final challenge completed.";
+        } else if (!level4Challenge.platformsReady) {
+            objective.textContent =
+                "Rotate all three platforms by applying torque.";
+        } else if (!level4Challenge.hazardsCleared) {
+            objective.textContent =
+                "Too many hazard hits! Restart and avoid the hazards.";
+        } else if (!checkLevel4Energy()) {
+            objective.textContent =
+                "Force energy is empty. Restart the challenge.";
+        } else {
+            objective.textContent =
+                "All platforms ready! Reach the final destination.";
+        }
+    }
+
+    if (progressBar) {
+        progressBar.style.width =
+            level4Challenge.progress + "%";
+    }
+
+    if (progressText) {
+        progressText.textContent =
+            level4Challenge.progress + "%";
+    }
+}
+
+// Complete Level 4
+function completeLevel4Challenge() {
+    if (level4Challenge.completed) return;
+
+    level4Challenge.completed = true;
+    level4Challenge.progress = 100;
+
+    gameHUD.progress = 100;
+    gameHUD.isCompleted = true;
+    gameHUD.gameStatus = "Completed";
+    gameHUD.playerStatus = "Completed";
+
+    const resultPanel = document.getElementById(
+        "level4ResultPanel"
+    );
+
+    const resultMessage = document.getElementById(
+        "level4ResultMessage"
+    );
+
+    if (resultPanel) {
+        resultPanel.style.display = "block";
+    }
+
+    if (resultMessage) {
+        resultMessage.textContent =
+            "Amazing! You completed Torque Tower. All four levels are finished!";
+    }
+
+    updateLevel4ChallengeDisplay();
+
+    if (typeof completeSelectedLevel === "function") {
+        completeSelectedLevel();
+    }
+}
+
+// Fail Level 4
+function failLevel4Challenge() {
+    if (
+        level4Challenge.completed ||
+        level4Challenge.failed
+    ) {
+        return;
+    }
+
+    level4Challenge.failed = true;
+    gameHUD.gameStatus = "Failed";
+    gameHUD.playerStatus = "Failed";
+
+    const resultPanel = document.getElementById(
+        "level4ResultPanel"
+    );
+
+    const resultMessage = document.getElementById(
+        "level4ResultMessage"
+    );
+
+    if (resultPanel) {
+        resultPanel.style.display = "block";
+    }
+
+    if (resultMessage) {
+        resultMessage.textContent =
+            "Challenge failed! Restart Level 4 and try again.";
+    }
+}
+
+// Restart Level 4
+function restartLevel4Challenge() {
+    initializeLevel4();
+
+    if (typeof initializeLevel4Torque === "function") {
+        initializeLevel4Torque();
+    }
+
+    resetLevel4MovingObstacles();
+    resetLevel4Challenge();
+
+    gameHUD.gameStatus = "Running";
+    gameHUD.playerStatus = "Playing";
+}
+
+// Final Phase 24 update
+function phase24Update(ctx) {
+    if (
+        level4Challenge.completed ||
+        level4Challenge.failed
+    ) {
+        return;
+    }
+
+    if (gameHUD.gameStatus !== "Running") {
+        return;
+    }
+
+    // Run Phase 23 environment, hazards and torque
+    phase23Update(ctx);
+
+    // Update challenge conditions
+    updateLevel4Challenge();
+
+    // Check final destination
+    checkLevel4Destination();
+
+    // Check timer failure
+    if (gameHUD.gameStatus === "Failed") {
+        failLevel4Challenge();
+    }
+}
+resetLevel4
+challenge();
+phase23Update(ctx);
+phase24Update(ctx);
