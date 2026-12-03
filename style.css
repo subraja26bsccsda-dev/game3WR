@@ -944,4 +944,32 @@ footer {
     font-size: 13px;
     line-height: 1.5;
 }
+/* PHASE 18: WEIGHT DISTRIBUTION PANEL */
+
+#weightDistributionPanel {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    width: 220px;
+    padding: 15px;
+    background: rgba(30, 20, 65, 0.95);
+    color: white;
+    border: 2px solid #c084fc;
+    border-radius: 10px;
+    z-index: 5;
+}
+
+#weightDistributionPanel h3 {
+    color: #c084fc;
+}
+
+#weightDistributionPanel p {
+    font-size: 13px;
+    line-height: 1.5;
+}
+resetWeightSystem();
+if (gameHUD.currentLevel === 3) {
+    phase18Update(ctx);
+}
+
 

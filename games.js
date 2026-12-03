@@ -4688,3 +4688,310 @@ if (levelID === 3) {
 if (gameHUD.currentLevel === 3) {
     level3Update(ctx);
 }
+// ========================================
+// PHASE 18: WEIGHT DISTRIBUTION SYSTEM
+// ========================================
+
+const weightSystem = {
+    activePlatform: 0,
+    totalWeight: 0,
+    totalTorque: 0,
+    gravity: 9.8,
+    objects: [
+        {
+            id: 1,
+            x: 190,
+            y: 370,
+            weight: 10,
+            radius: 13,
+            color: "#f97316",
+            platformIndex: 0
+        },
+        {
+            id: 2,
+            x: 280,
+            y: 370,
+            weight: 20,
+            radius: 16,
+            color: "#38bdf8",
+            platformIndex: 0
+        },
+        {
+            id: 3,
+            x: 385,
+            y: 270,
+            weight: 15,
+            radius: 14,
+            color: "#a78bfa",
+            platformIndex: 1
+        }
+    ]
+};
+
+// Reset weight objects for Level 3
+function resetWeightSystem() {
+
+    weightSystem.objects[0].x = 190;
+    weightSystem.objects[0].y = 370;
+
+    weightSystem.objects[1].x = 280;
+    weightSystem.objects[1].y = 370;
+
+    weightSystem.objects[2].x = 385;
+    weightSystem.objects[2].y = 270;
+
+    weightSystem.totalWeight = 0;
+    weightSystem.totalTorque = 0;
+
+    weightSystem.objects.forEach(object => {
+        object.dragging = false;
+    });
+}
+
+// Calculate torque produced by a weight
+function calculateWeightTorque(object, platform) {
+
+    const dx = object.x - platform.pivotX;
+
+    // Weight acts vertically downward.
+    // Clockwise/anticlockwise sign follows the Phase 5 convention.
+    return -dx * object.weight * weightSystem.gravity;
+}
+
+// Calculate total weight and torque
+function updateWeightDistribution() {
+
+    let totalWeight = 0;
+    let totalTorque = 0;
+
+    weightSystem.objects.forEach(object => {
+
+        const platform =
+            level3Environment.platforms[object.platformIndex];
+
+        if (!platform) return;
+
+        totalWeight += object.weight;
+
+        totalTorque += calculateWeightTorque(
+            object,
+            platform
+        );
+    });
+
+    weightSystem.totalWeight = totalWeight;
+    weightSystem.totalTorque = totalTorque;
+}
+
+// Apply weight torque to Level 3 platforms
+function applyWeightTorque() {
+
+    level3Environment.platforms.forEach((platform, index) => {
+
+        let platformTorque = 0;
+        let totalMass = 0;
+
+        weightSystem.objects.forEach(object => {
+
+            if (object.platformIndex === index) {
+
+                platformTorque += calculateWeightTorque(
+                    object,
+                    platform
+                );
+
+                totalMass += object.weight;
+            }
+        });
+
+        if (totalMass > 0) {
+
+            const inertia = Math.max(
+                500,
+                totalMass * platform.length * platform.length / 12
+            );
+
+            const angularAcceleration =
+                platformTorque / inertia;
+
+            platform.speed += angularAcceleration * 0.0001;
+
+            platform.speed = Math.max(
+                -0.025,
+                Math.min(0.025, platform.speed)
+            );
+        }
+
+        platform.angle += platform.speed;
+
+        platform.speed *= 0.98;
+
+        platform.angle = Math.max(
+            -0.6,
+            Math.min(0.6, platform.angle)
+        );
+
+        if (Math.abs(platform.angle) >= 0.6) {
+            platform.speed = 0;
+        }
+    });
+}
+
+// Draw weight objects
+function drawWeightObjects(ctx) {
+
+    weightSystem.objects.forEach(object => {
+
+        ctx.save();
+
+        ctx.beginPath();
+
+        ctx.arc(
+            object.x,
+            object.y,
+            object.radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fillStyle = object.color;
+        ctx.shadowColor = object.color;
+        ctx.shadowBlur = 12;
+
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 11px Arial";
+        ctx.textAlign = "center";
+
+        ctx.fillText(
+            object.weight + "kg",
+            object.x,
+            object.y + 4
+        );
+
+        ctx.restore();
+    });
+}
+
+// Draw weight information
+function drawWeightHUD(ctx) {
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.fillRect(15, 75, 220, 75);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 14px Arial";
+
+    ctx.fillText(
+        "WEIGHT DISTRIBUTION",
+        25,
+        98
+    );
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "12px Arial";
+
+    ctx.fillText(
+        "Total Weight: " +
+        weightSystem.totalWeight + " kg",
+        25,
+        120
+    );
+
+    ctx.fillText(
+        "Total Torque: " +
+        Math.round(weightSystem.totalTorque),
+        25,
+        138
+    );
+
+    ctx.restore();
+}
+
+// Phase 18 update
+function phase18Update(ctx) {
+
+    updateWeightDistribution();
+
+    applyWeightTorque();
+
+    applyPlayerGravity();
+
+    checkGroundCollision();
+
+    checkLevel3ObstacleCollision();
+
+    checkScreenBoundaries();
+
+    drawLevel3Environment(ctx);
+
+    drawWeightObjects(ctx);
+
+    drawWeightHUD(ctx);
+
+    drawCollisionPlayer(ctx);
+}
+// ========================================
+// PHASE 18: DRAG AND DROP WEIGHTS
+// ========================================
+
+const weightCanvas = document.getElementById("gameCanvas");
+
+if (weightCanvas) {
+
+    weightCanvas.addEventListener("mousedown", function(event) {
+
+        const rect = weightCanvas.getBoundingClientRect();
+
+        const scaleX = weightCanvas.width / rect.width;
+        const scaleY = weightCanvas.height / rect.height;
+
+        const mouseX = (event.clientX - rect.left) * scaleX;
+        const mouseY = (event.clientY - rect.top) * scaleY;
+
+        for (const object of weightSystem.objects) {
+
+            const distance = Math.hypot(
+                mouseX - object.x,
+                mouseY - object.y
+            );
+
+            if (distance <= object.radius + 8) {
+                object.dragging = true;
+                break;
+            }
+        }
+    });
+
+    weightCanvas.addEventListener("mousemove", function(event) {
+
+        const rect = weightCanvas.getBoundingClientRect();
+
+        const scaleX = weightCanvas.width / rect.width;
+        const scaleY = weightCanvas.height / rect.height;
+
+        const mouseX = (event.clientX - rect.left) * scaleX;
+        const mouseY = (event.clientY - rect.top) * scaleY;
+
+        weightSystem.objects.forEach(object => {
+
+            if (object.dragging) {
+
+                object.x = mouseX;
+                object.y = mouseY;
+            }
+        });
+    });
+
+    window.addEventListener("mouseup", function() {
+
+        weightSystem.objects.forEach(object => {
+            object.dragging = false;
+        });
+    });
+}
