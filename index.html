@@ -707,3 +707,55 @@ if (tutorialStep < torqueTutorial.length - 1) { tutorialStep++; updateTutorialCo
             Play Again
         </button>
     </div>
+    <!-- =====================================
+         PHASE 25: FINAL VICTORY SCREEN
+    ====================================== -->
+
+    <div id="torqueTowerVictory">
+
+        <div class="victory-card">
+
+            <div class="victory-icon">🏆</div>
+
+            <h1>TORQUE TOWER</h1>
+
+            <h2>VICTORY!</h2>
+
+            <p class="victory-message">
+                Congratulations! You have successfully
+                completed all four levels of Torque Tower.
+            </p>
+
+            <div class="final-statistics">
+
+                <div class="final-stat">
+                    <h3 id="finalCompletedLevels">4 / 4</h3>
+                    <p>Levels Completed</p>
+                </div>
+
+                <div class="final-stat">
+                    <h3 id="finalGameTime">0m 0s</h3>
+                    <p>Completion Time</p>
+                </div>
+
+            </div>
+
+            <button onclick="startNewTorqueTowerGame()">
+                PLAY AGAIN
+            </button>
+
+            <button onclick="returnFromVictory()">
+                LEVEL SELECTION
+            </button>
+
+            <button id="finalSoundButton" onclick="toggleTorqueTowerSound()">
+                Sound: ON
+            </button>
+
+            <p class="victory-footer">
+                TORQUE TOWER • MASTER THE FORCE • CONTROL THE ROTATION
+            </p>
+
+        </div>
+
+    </div>

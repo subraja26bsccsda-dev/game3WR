@@ -6649,3 +6649,221 @@ resetLevel4
 challenge();
 phase23Update(ctx);
 phase24Update(ctx);
+
+// ==========================================
+// PHASE 25: FINAL GAME COMPLETION
+// ==========================================
+
+// Overall game completion system
+const torqueTowerFinal = {
+    gameCompleted: false,
+    soundEnabled: true,
+    startTime: Date.now(),
+    completionTime: 0,
+    totalAttempts: 0
+};
+
+// Track level completion
+function getTorqueTowerCompletedLevels() {
+    if (
+        typeof levelProgress !== "undefined" &&
+        Array.isArray(levelProgress.completedLevels)
+    ) {
+        return levelProgress.completedLevels.length;
+    }
+
+    return 0;
+}
+
+// Calculate total game time
+function getTorqueTowerGameTime() {
+    const elapsed = torqueTowerFinal.gameCompleted
+        ? torqueTowerFinal.completionTime
+        : Math.floor((Date.now() - torqueTowerFinal.startTime) / 1000);
+
+    const minutes = Math.floor(elapsed / 60);
+    const seconds = elapsed % 60;
+
+    return minutes + "m " + seconds + "s";
+}
+
+// Show final victory screen
+function showTorqueTowerVictory() {
+    if (torqueTowerFinal.gameCompleted) return;
+
+    torqueTowerFinal.gameCompleted = true;
+
+    torqueTowerFinal.completionTime = Math.floor(
+        (Date.now() - torqueTowerFinal.startTime) / 1000
+    );
+
+    if (typeof gameHUD !== "undefined") {
+        gameHUD.gameStatus = "Completed";
+        gameHUD.playerStatus = "Completed";
+        gameHUD.isCompleted = true;
+        gameHUD.progress = 100;
+    }
+
+    const victoryScreen = document.getElementById(
+        "torqueTowerVictory"
+    );
+
+    const timeElement = document.getElementById(
+        "finalGameTime"
+    );
+
+    const levelElement = document.getElementById(
+        "finalCompletedLevels"
+    );
+
+    if (timeElement) {
+        timeElement.textContent = getTorqueTowerGameTime();
+    }
+
+    if (levelElement) {
+        levelElement.textContent =
+            getTorqueTowerCompletedLevels() + " / 4";
+    }
+
+    if (victoryScreen) {
+        victoryScreen.style.display = "flex";
+    }
+
+    console.log("Congratulations! Torque Tower completed!");
+}
+
+// Start a new complete game
+function startNewTorqueTowerGame() {
+    torqueTowerFinal.gameCompleted = false;
+    torqueTowerFinal.startTime = Date.now();
+    torqueTowerFinal.completionTime = 0;
+    torqueTowerFinal.totalAttempts = 0;
+
+    if (typeof resetLevelProgress === "function") {
+        resetLevelProgress();
+    } else if (
+        typeof levelProgress !== "undefined"
+    ) {
+        levelProgress.completedLevels = [];
+        levelProgress.unlockedLevel = 1;
+
+        if (typeof saveLevelProgress === "function") {
+            saveLevelProgress();
+        }
+    }
+
+    const victoryScreen = document.getElementById(
+        "torqueTowerVictory"
+    );
+
+    if (victoryScreen) {
+        victoryScreen.style.display = "none";
+    }
+
+    if (typeof returnToLevelSelection === "function") {
+        returnToLevelSelection();
+    }
+
+    console.log("New Torque Tower game started.");
+}
+
+// Return to level selection
+function returnFromVictory() {
+    const victoryScreen = document.getElementById(
+        "torqueTowerVictory"
+    );
+
+    if (victoryScreen) {
+        victoryScreen.style.display = "none";
+    }
+
+    if (typeof returnToLevelSelection === "function") {
+        returnToLevelSelection();
+    }
+}
+
+// Sound control
+function toggleTorqueTowerSound() {
+    torqueTowerFinal.soundEnabled =
+        !torqueTowerFinal.soundEnabled;
+
+    const button = document.getElementById(
+        "finalSoundButton"
+    );
+
+    if (button) {
+        button.textContent = torqueTowerFinal.soundEnabled
+            ? "Sound: ON"
+            : "Sound: OFF";
+    }
+}
+
+// Draw final game information on canvas
+function drawTorqueTowerFinalHUD(ctx) {
+    if (!ctx || torqueTowerFinal.gameCompleted) return;
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fillRect(285, 555, 230, 30);
+
+    ctx.fillStyle = "#facc15";
+    ctx.font = "bold 14px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "TORQUE TOWER",
+        400,
+        575
+    );
+
+    ctx.restore();
+}
+
+// Final game completion check
+function checkTorqueTowerFinalCompletion() {
+    if (torqueTowerFinal.gameCompleted) return;
+
+    const allLevelsCompleted =
+        typeof levelProgress !== "undefined" &&
+        Array.isArray(levelProgress.completedLevels) &&
+        levelProgress.completedLevels.length >= 4;
+
+    if (allLevelsCompleted) {
+        showTorqueTowerVictory();
+    }
+}
+
+// Phase 25 final update
+function phase25Update(ctx) {
+    if (torqueTowerFinal.gameCompleted) return;
+
+    // Run the existing Level 4 final challenge
+    phase24Update(ctx);
+
+    // Check overall game completion
+    checkTorqueTowerFinalCompletion();
+
+    // Draw final game HUD
+    drawTorqueTowerFinalHUD(ctx);
+}
+
+// Initialize final game system
+function initializeTorqueTowerFinal() {
+    torqueTowerFinal.gameCompleted = false;
+    torqueTowerFinal.startTime = Date.now();
+    torqueTowerFinal.completionTime = 0;
+
+    const victoryScreen = document.getElementById(
+        "torqueTowerVictory"
+    );
+
+    if (victoryScreen) {
+        victoryScreen.style.display = "none";
+    }
+}
+initializeTorqueTowerFinal();
+phase24Update(ctx);
+phase25Update(ctx);
+showTorqueTowerVictory();
+
