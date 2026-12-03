@@ -3298,3 +3298,198 @@ if (levelID === 1) {
     startTorqueTutorial();
 }
 drawTutorialLabels(ctx);
+// PHASE 12: LEVEL 1 CHALLENGE SYSTEM
+
+const level1Challenge = {
+    targetAngle: -0.55,
+    angleTolerance: 0.12,
+    platformAligned: false,
+    destinationReached: false,
+    completed: false,
+    failed: false,
+    progress: 0
+};
+
+// Check whether the rotating platform is correctly positioned
+function checkPlatformAlignment() {
+    return Math.abs(platformAngle - level1Challenge.targetAngle)
+        <= level1Challenge.angleTolerance;
+}
+
+// Update challenge progress
+function updateLevel1Challenge() {
+
+    level1Challenge.platformAligned = checkPlatformAlignment();
+
+    // Rotation contributes 40% of the challenge
+    let rotationProgress = level1Challenge.platformAligned ? 40 : 0;
+
+    // Player movement contributes up to 60%
+    let movementProgress = 0;
+
+    if (player.x > 100) {
+        movementProgress = Math.min(
+            60,
+            ((player.x - 100) / 500) * 60
+        );
+    }
+
+    level1Challenge.progress =
+        Math.min(100, rotationProgress + movementProgress);
+
+    // Check whether the player reaches the destination
+    if (
+        level1Challenge.platformAligned &&
+        checkLevel1Destination()
+    ) {
+        finishLevel1Challenge();
+    }
+
+    // Check whether the timer has expired
+    if (gameHUD.gameStatus === "Failed") {
+        level1Challenge.failed = true;
+        showLevel1Result(false);
+    }
+
+    updateLevel1ChallengeText();
+}
+
+// Display challenge progress
+function updateLevel1ChallengeText() {
+
+    const objective = document.getElementById("level1Objective");
+    const progress = document.getElementById("level1Progress");
+
+    if (objective) {
+        if (!level1Challenge.platformAligned) {
+            objective.textContent =
+                "Objective: Rotate the platform to the target angle.";
+        } else {
+            objective.textContent =
+                "Great! Move your player to the destination platform.";
+        }
+    }
+
+    if (progress) {
+        progress.textContent =
+            "Progress: " + Math.round(level1Challenge.progress) + "%";
+    }
+}
+
+// Complete Level 1
+function finishLevel1Challenge() {
+
+    if (level1Challenge.completed) return;
+
+    level1Challenge.completed = true;
+    level1Challenge.progress = 100;
+
+    completeCurrentLevel();
+
+    // Unlock Level 2 and save progress
+    if (typeof completeSelectedLevel === "function") {
+        completeSelectedLevel();
+    }
+
+    showLevel1Result(true);
+}
+
+// Show success or failure message
+function showLevel1Result(success) {
+
+    const result = document.getElementById("level12Result");
+    const title = document.getElementById("level12ResultTitle");
+    const message = document.getElementById("level12ResultMessage");
+
+    if (!result || !title || !message) return;
+
+    result.style.display = "flex";
+
+    if (success) {
+        title.textContent = "LEVEL 1 COMPLETED!";
+        message.textContent =
+            "Excellent work! You mastered torque and reached the destination. Level 2 is unlocked.";
+    } else {
+        title.textContent = "TIME OVER!";
+        message.textContent =
+            "You ran out of time. Try Level 1 again!";
+    }
+}
+
+// Restart Level 1
+function restartLevel1Challenge() {
+
+    level1Challenge.platformAligned = false;
+    level1Challenge.destinationReached = false;
+    level1Challenge.completed = false;
+    level1Challenge.failed = false;
+    level1Challenge.progress = 0;
+
+    const result = document.getElementById("level12Result");
+
+    if (result) {
+        result.style.display = "none";
+    }
+
+    initializeLevel1();
+
+    gameHUD.gameStatus = "Running";
+    gameHUD.playerStatus = "Playing";
+    gameHUD.remainingTime = gameHUD.timeLimit;
+    gameHUD.remainingForce = gameHUD.maximumForce;
+
+    const canvas = document.getElementById("gameCanvas");
+
+    if (canvas) {
+        canvas.style.display = "block";
+    }
+
+    updateLevel1ChallengeText();
+}
+
+// Updated Level 1 game update
+function level1Update(ctx) {
+
+    if (level1Challenge.completed || level1Challenge.failed) {
+        return;
+    }
+
+    // Update physics and collisions
+    updateTorquePhysics();
+
+    applyPlayerGravity();
+    checkGroundCollision();
+    checkPlatformCollision();
+    checkObstacleCollision();
+    checkScreenBoundaries();
+
+    // Draw Level 1 environment
+    drawLevel1Environment(ctx);
+
+    drawCollisionPlayer(ctx);
+
+    // Draw tutorial labels if available
+    if (typeof drawTutorialLabels === "function") {
+        drawTutorialLabels(ctx);
+    }
+
+    // Update challenge
+    updateLevel1Challenge();
+}
+function gameLoop(timestamp) {
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (gameHUD.gameStatus === "Running") {
+
+        phase8Update(ctx, timestamp);
+
+        if (gameHUD.currentLevel === 1) {
+            level1Update(ctx);
+        }
+
+        phase6Update(ctx);
+    }
+
+    requestAnimationFrame(gameLoop);
+}

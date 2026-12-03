@@ -731,5 +731,66 @@ footer {
     background: #64748b;
     cursor: not-allowed;
 }
+/* PHASE 12: LEVEL 1 CHALLENGE */
 
+#level1ChallengePanel {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: rgba(15, 23, 42, 0.95);
+    color: white;
+    padding: 15px;
+    border: 2px solid #38bdf8;
+    border-radius: 10px;
+    width: 300px;
+    z-index: 5;
+}
+
+#level1ChallengePanel h2 {
+    color: #38bdf8;
+    margin-top: 0;
+}
+
+#level1ChallengePanel p {
+    font-size: 14px;
+}
+
+#level12Result {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+
+.result-box {
+    background: #172554;
+    color: white;
+    padding: 35px;
+    text-align: center;
+    border: 2px solid #38bdf8;
+    border-radius: 15px;
+    width: 350px;
+    max-width: 85%;
+}
+
+.result-box h1 {
+    color: #38bdf8;
+}
+
+.result-box button {
+    padding: 12px 18px;
+    margin: 8px;
+    border: none;
+    border-radius: 7px;
+    background: #0ea5e9;
+    color: white;
+    cursor: pointer;
+}
+
+.result-box button:hover {
+    background: #0284c7;
+}
 

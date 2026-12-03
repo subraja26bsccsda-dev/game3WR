@@ -501,3 +501,38 @@ if (tutorialStep < torqueTutorial.length - 1) { tutorialStep++; updateTutorialCo
     }
 
     }
+    <!-- PHASE 12: LEVEL 1 CHALLENGE PANEL -->
+
+    <div id="level1ChallengePanel">
+
+        <h2>LEVEL 1 CHALLENGE</h2>
+
+        <p id="level1Objective">
+            Objective: Rotate the platform to the target angle.
+        </p>
+
+        <p id="level1Progress">Progress: 0%</p>
+
+    </div>
+
+    <!-- LEVEL COMPLETION / FAILURE MESSAGE -->
+
+    <div id="level12Result">
+
+        <div class="result-box">
+
+            <h1 id="level12ResultTitle">LEVEL COMPLETED!</h1>
+
+            <p id="level12ResultMessage"></p>
+
+            <button onclick="restartLevel1Challenge()">
+                Restart Level
+            </button>
+
+            <button onclick="returnToLevelSelection()">
+                Level Selection
+            </button>
+
+        </div>
+
+    </div>
