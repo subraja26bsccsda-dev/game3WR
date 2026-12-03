@@ -400,3 +400,224 @@ function drawGame() {
 showMainMenu();
 
 console.log("Torque Tower Phase 2 Loaded Successfully!");
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const playerStatus = document.getElementById("playerStatus");
+
+// Canvas settings
+const WIDTH = canvas.width;
+const HEIGHT = canvas.height;
+
+// Physics settings
+const gravity = 1500;
+const moveSpeed = 300;
+const jumpPower = -600;
+
+// Ground settings
+const groundY = 620;
+
+// Player object
+const player = {
+    x: 150,
+    y: groundY - 55,
+    width: 38,
+    height: 55,
+    velocityX: 0,
+    velocityY: 0,
+    onGround: true,
+    color: "#f5c45e"
+};
+
+// Keyboard controls
+const keys = {};
+
+window.addEventListener("keydown", function(event) {
+    keys[event.code] = true;
+
+    if (
+        event.code === "Space" ||
+        event.code === "ArrowLeft" ||
+        event.code === "ArrowRight"
+    ) {
+        event.preventDefault();
+    }
+
+    // Jump
+    if (
+        event.code === "Space" &&
+        player.onGround
+    ) {
+        player.velocityY = jumpPower;
+        player.onGround = false;
+    }
+
+    // Reset player
+    if (event.code === "KeyR") {
+        resetPlayer();
+    }
+});
+
+window.addEventListener("keyup", function(event) {
+    keys[event.code] = false;
+});
+
+// Reset player position
+function resetPlayer() {
+    player.x = 150;
+    player.y = groundY - player.height;
+    player.velocityX = 0;
+    player.velocityY = 0;
+    player.onGround = true;
+}
+
+// Update player movement
+function updatePlayer(deltaTime) {
+
+    // Horizontal movement
+    player.velocityX = 0;
+
+    if (keys["KeyA"] || keys["ArrowLeft"]) {
+        player.velocityX = -moveSpeed;
+    }
+
+    if (keys["KeyD"] || keys["ArrowRight"]) {
+        player.velocityX = moveSpeed;
+    }
+
+    player.x += player.velocityX * deltaTime;
+
+    // Keep player inside canvas
+    player.x = Math.max(
+        0,
+        Math.min(WIDTH - player.width, player.x)
+    );
+
+    // Apply gravity
+    player.velocityY += gravity * deltaTime;
+
+    // Vertical movement
+    player.y += player.velocityY * deltaTime;
+
+    // Ground collision
+    if (
+        player.y + player.height >= groundY &&
+        player.velocityY >= 0
+    ) {
+        player.y = groundY - player.height;
+        player.velocityY = 0;
+        player.onGround = true;
+    } else {
+        player.onGround = false;
+    }
+
+    // Update status
+    playerStatus.textContent = player.onGround
+        ? "Status: Grounded"
+        : "Status: Jumping";
+}
+
+// Draw background
+function drawBackground() {
+
+    ctx.fillStyle = "#172744";
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    // Grid
+    ctx.strokeStyle = "rgba(255,255,255,0.07)";
+    ctx.lineWidth = 1;
+
+    for (let x = 0; x < WIDTH; x += 50) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, HEIGHT);
+        ctx.stroke();
+    }
+
+    for (let y = 0; y < HEIGHT; y += 50) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WIDTH, y);
+        ctx.stroke();
+    }
+}
+
+// Draw ground
+function drawGround() {
+
+    ctx.fillStyle = "#35445c";
+    ctx.fillRect(0, groundY, WIDTH, HEIGHT - groundY);
+
+    ctx.fillStyle = "#d6a844";
+    ctx.fillRect(0, groundY, WIDTH, 5);
+}
+
+// Draw player
+function drawPlayer() {
+
+    // Player body
+    ctx.fillStyle = player.color;
+
+    ctx.fillRect(
+        player.x,
+        player.y,
+        player.width,
+        player.height
+    );
+
+    // Player head
+    ctx.fillStyle = "#ffe0a0";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        player.x + player.width / 2,
+        player.y - 10,
+        12,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = "#101b35";
+
+    ctx.fillRect(
+        player.x + 10,
+        player.y - 13,
+        4,
+        4
+    );
+
+    ctx.fillRect(
+        player.x + 24,
+        player.y - 13,
+        4,
+        4
+    );
+}
+
+// Game loop
+let lastTime = 0;
+
+function gameLoop(timestamp) {
+
+    let deltaTime = (timestamp - lastTime) / 1000;
+    lastTime = timestamp;
+
+    // Prevent large time jumps
+    deltaTime = Math.min(deltaTime, 0.033);
+
+    updatePlayer(deltaTime);
+
+    drawBackground();
+    drawGround();
+    drawPlayer();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// Start game
+requestAnimationFrame(gameLoop);
