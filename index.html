@@ -642,3 +642,25 @@ if (tutorialStep < torqueTutorial.length - 1) { tutorialStep++; updateTutorialCo
         </button>
 
     </div>
+    <!-- PHASE 20: LEVEL 3 CHALLENGE PANEL -->
+    <div id="level3ChallengePanel">
+        <h3>Level 3 – Challenge</h3>
+
+        <p id="level3Objective">
+            Rotate the first two platforms using weight distribution.
+        </p>
+
+        <div class="level3-progress-background">
+            <div id="level3ProgressBar"></div>
+        </div>
+
+        <p>Progress: <span id="level3ProgressText">0%</span></p>
+        <p id="level3HazardHits">Hazard hits: 0</p>
+    </div>
+
+    <!-- LEVEL 3 RESULT PANEL -->
+    <div id="level3ResultPanel">
+        <h2>Level 3 Result</h2>
+        <p id="level3ResultMessage"></p>
+        <button onclick="restartLevel3Challenge()">Restart Level 3</button>
+    </div>

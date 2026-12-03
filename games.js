@@ -5274,3 +5274,278 @@ advancedTorqueSystem.balanceMode = false;
 advancedTorqueSystem.torqueMultiplier = 1.5;if (gameHUD.currentLevel === 3) {
     phase19Update(ctx);
 }
+// ==========================================
+// PHASE 20: LEVEL 3 CHALLENGES AND COMPLETION
+// ==========================================
+
+const level3Challenge = {
+    completed: false,
+    failed: false,
+    progress: 0,
+    torqueReady: false,
+    destinationReached: false,
+    hazardHits: 0
+};
+
+// Reset Level 3 challenge
+function resetLevel3Challenge() {
+    level3Challenge.completed = false;
+    level3Challenge.failed = false;
+    level3Challenge.progress = 0;
+    level3Challenge.torqueReady = false;
+    level3Challenge.destinationReached = false;
+    level3Challenge.hazardHits = 0;
+
+    const panel = document.getElementById("level3ResultPanel");
+    if (panel) panel.style.display = "none";
+
+    updateLevel3ChallengePanel();
+}
+
+// Check whether the first two platforms have rotated enough
+function checkLevel3TorqueChallenge() {
+    const firstPlatform = level3Environment.platforms[0];
+    const secondPlatform = level3Environment.platforms[1];
+
+    return (
+        Math.abs(firstPlatform.angle) >= 0.12 &&
+        Math.abs(secondPlatform.angle) >= 0.12
+    );
+}
+
+// Check whether the player reaches the destination platform
+function checkLevel3Destination() {
+    const destination = level3Environment.destination;
+
+    const playerLeft = player.x;
+    const playerRight = player.x + player.width;
+    const playerTop = player.y;
+    const playerBottom = player.y + player.height;
+
+    const destinationLeft = destination.x;
+    const destinationRight = destination.x + destination.width;
+    const destinationTop = destination.y;
+    const destinationBottom = destination.y + 25;
+
+    const touching =
+        playerRight > destinationLeft &&
+        playerLeft < destinationRight &&
+        playerBottom >= destinationTop &&
+        playerTop <= destinationBottom;
+
+    if (touching && level3Challenge.torqueReady) {
+        level3Challenge.destinationReached = true;
+        completeLevel3Challenge();
+    }
+}
+
+// Update Level 3 progress
+function updateLevel3Challenge() {
+    if (level3Challenge.completed || level3Challenge.failed) return;
+
+    level3Challenge.torqueReady = checkLevel3TorqueChallenge();
+
+    let progress = 0;
+
+    // Stage 1: Rotate the first two platforms
+    if (level3Challenge.torqueReady) {
+        progress = 70;
+    } else {
+        const firstAngle = Math.abs(level3Environment.platforms[0].angle);
+        const secondAngle = Math.abs(level3Environment.platforms[1].angle);
+
+        const firstProgress = Math.min(firstAngle / 0.12, 1);
+        const secondProgress = Math.min(secondAngle / 0.12, 1);
+
+        progress = Math.round(
+            ((firstProgress + secondProgress) / 2) * 70
+        );
+    }
+
+    // Stage 2: Reach the destination
+    if (level3Challenge.destinationReached) {
+        progress = 100;
+    }
+
+    level3Challenge.progress = progress;
+
+    if (typeof gameHUD !== "undefined") {
+        gameHUD.progress = progress;
+    }
+
+    updateLevel3ChallengePanel();
+}
+
+// Update challenge information on the screen
+function updateLevel3ChallengePanel() {
+    const objective = document.getElementById("level3Objective");
+    const progressBar = document.getElementById("level3ProgressBar");
+    const progressText = document.getElementById("level3ProgressText");
+    const hazardText = document.getElementById("level3HazardHits");
+
+    if (objective) {
+        if (level3Challenge.completed) {
+            objective.textContent = "Level 3 completed!";
+        } else if (level3Challenge.torqueReady) {
+            objective.textContent = "Torque ready! Reach the destination platform.";
+        } else {
+            objective.textContent = "Rotate the first two platforms using weight distribution.";
+        }
+    }
+
+    if (progressBar) {
+        progressBar.style.width = level3Challenge.progress + "%";
+    }
+
+    if (progressText) {
+        progressText.textContent = level3Challenge.progress + "%";
+    }
+
+    if (hazardText) {
+        hazardText.textContent = "Hazard hits: " + level3Challenge.hazardHits;
+    }
+}
+
+// Complete Level 3
+function completeLevel3Challenge() {
+    if (level3Challenge.completed) return;
+
+    level3Challenge.completed = true;
+    level3Challenge.progress = 100;
+
+    if (typeof gameHUD !== "undefined") {
+        gameHUD.progress = 100;
+        gameHUD.isCompleted = true;
+        gameHUD.gameStatus = "Completed";
+        gameHUD.playerStatus = "Completed";
+    }
+
+    // Unlock the next level using the existing level system
+    if (typeof completeSelectedLevel === "function") {
+        completeSelectedLevel();
+    }
+
+    const panel = document.getElementById("level3ResultPanel");
+    const message = document.getElementById("level3ResultMessage");
+
+    if (panel) panel.style.display = "block";
+
+    if (message) {
+        message.textContent =
+            "Excellent! You completed Level 3 and unlocked Level 4.";
+    }
+
+    updateLevel3ChallengePanel();
+}
+
+// Fail Level 3
+function failLevel3Challenge() {
+    if (level3Challenge.completed || level3Challenge.failed) return;
+
+    level3Challenge.failed = true;
+
+    if (typeof gameHUD !== "undefined") {
+        gameHUD.gameStatus = "Failed";
+        gameHUD.playerStatus = "Failed";
+    }
+
+    const panel = document.getElementById("level3ResultPanel");
+    const message = document.getElementById("level3ResultMessage");
+
+    if (panel) panel.style.display = "block";
+
+    if (message) {
+        message.textContent =
+            "Time is over! Try Level 3 again and complete the torque challenge.";
+    }
+}
+
+// Restart Level 3
+function restartLevel3Challenge() {
+    initializeLevel3();
+    resetLevel3Challenge();
+
+    if (typeof resetLevel3MovingObstacles === "function") {
+        resetLevel3MovingObstacles();
+    }
+
+    if (typeof resetWeightSystem === "function") {
+        resetWeightSystem();
+    }
+
+    if (typeof gameHUD !== "undefined") {
+        gameHUD.gameStatus = "Running";
+        gameHUD.playerStatus = "Playing";
+    }
+}
+
+// Phase 20 update function
+function phase20Update(ctx) {
+    if (
+        level3Challenge.completed ||
+        level3Challenge.failed
+    ) {
+        return;
+    }
+
+    // Remember the player's position before the Phase 19 update
+    const previousX = player.x;
+    const previousY = player.y;
+
+    // Run all Phase 19 mechanics
+    phase19Update(ctx);
+
+    // Detect a reset caused by an obstacle collision
+    if (
+        (player.x !== previousX || player.y !== previousY) &&
+        player.x === 65 &&
+        player.y === 445
+    ) {
+        level3Challenge.hazardHits++;
+    }
+
+    // Check the challenge and destination
+    updateLevel3Challenge();
+    checkLevel3Destination();
+
+    // Check whether the timer has expired
+    if (
+        typeof gameHUD !== "undefined" &&
+        gameHUD.gameStatus === "Failed"
+    ) {
+        failLevel3Challenge();
+    }
+
+    // Draw the Phase 20 challenge information
+    drawLevel3ChallengeHUD(ctx);
+}
+
+// Draw challenge progress on the canvas
+function drawLevel3ChallengeHUD(ctx) {
+    ctx.save();
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.fillRect(15, 15, 245, 75);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 15px Arial";
+    ctx.fillText("LEVEL 3 CHALLENGE", 28, 38);
+
+    ctx.font = "13px Arial";
+    ctx.fillText(
+        "Progress: " + level3Challenge.progress + "%",
+        28,
+        60
+    );
+
+    ctx.fillText(
+        "Hazard hits: " + level3Challenge.hazardHits,
+        28,
+        79
+    );
+
+    ctx.restore();
+}
+resetLevel3Challenge();
+phase19Update(ctx);
+phase20Update(ctx);
