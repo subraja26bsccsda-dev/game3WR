@@ -1894,3 +1894,369 @@ function gameLoop() {
 
     requestAnimationFrame(gameLoop);
 }
+
+ // ==========================================
+ // PHASE 8 - HUD AND GAME STATE TRACKING
+ // ==========================================
+
+// Game State Variables
+let gameHUD = {
+    currentLevel: 1,
+    totalLevels: 4,
+
+    remainingForce: 500,
+    maximumForce: 500,
+
+    timeLimit: 120,
+    remainingTime: 120,
+
+    playerStatus: "Playing",
+    gameStatus: "Running",
+
+    progress: 0,
+    isCompleted: false
+};
+
+// ==========================================
+// TIMER SYSTEM
+// ==========================================
+
+let lastTimerUpdate = 0;
+
+function updateGameTimer(timestamp) {
+
+    if (gameHUD.gameStatus !== "Running") return;
+
+    if (!lastTimerUpdate) {
+        lastTimerUpdate = timestamp;
+    }
+
+    let deltaTime = (timestamp - lastTimerUpdate) / 1000;
+
+    lastTimerUpdate = timestamp;
+
+    gameHUD.remainingTime -= deltaTime;
+
+    if (gameHUD.remainingTime <= 0) {
+
+        gameHUD.remainingTime = 0;
+
+        gameHUD.gameStatus = "Time Over";
+
+        gameHUD.playerStatus = "Failed";
+    }
+}
+
+// ==========================================
+// FORCE RESOURCE SYSTEM
+// ==========================================
+
+function updateForceResources() {
+
+    if (gameHUD.gameStatus !== "Running") return;
+
+    let usedForce = Math.abs(appliedForce);
+
+    gameHUD.remainingForce = Math.max(
+        0,
+        gameHUD.remainingForce
+    );
+
+}
+
+// Consume force when a new force is applied
+function consumeForce(amount) {
+
+    if (gameHUD.gameStatus !== "Running") {
+        return false;
+    }
+
+    amount = Math.abs(Number(amount));
+
+    if (
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        amount > gameHUD.remainingForce
+    ) {
+        return false;
+    }
+
+    gameHUD.remainingForce -= amount;
+
+    return true;
+}
+
+// ==========================================
+// PLAYER STATUS
+// ==========================================
+
+function updatePlayerStatus() {
+
+    if (gameHUD.gameStatus === "Time Over") {
+        gameHUD.playerStatus = "Failed";
+    }
+
+    else if (gameHUD.isCompleted) {
+        gameHUD.playerStatus = "Completed";
+    }
+
+    else if (typeof player !== "undefined" && player.isAlive) {
+        gameHUD.playerStatus = player.onGround
+            ? "On Ground"
+            : "In Air";
+    }
+
+    else {
+        gameHUD.playerStatus = "Not Available";
+    }
+}
+
+// ==========================================
+// GAME PROGRESS
+// ==========================================
+
+function updateGameProgress(progressValue) {
+
+    gameHUD.progress = Math.max(
+        0,
+        Math.min(100, Number(progressValue) || 0)
+    );
+
+}
+
+// ==========================================
+// LEVEL TRACKING
+// ==========================================
+
+function setCurrentLevel(level) {
+
+    gameHUD.currentLevel = Math.max(
+        1,
+        Math.min(gameHUD.totalLevels, level)
+    );
+
+}
+
+// ==========================================
+// GAME COMPLETION
+// ==========================================
+
+function completeCurrentLevel() {
+
+    gameHUD.isCompleted = true;
+
+    gameHUD.gameStatus = "Level Completed";
+
+    gameHUD.playerStatus = "Completed";
+
+    gameHUD.progress = 100;
+
+}
+
+function failCurrentLevel() {
+
+    gameHUD.gameStatus = "Failed";
+
+    gameHUD.playerStatus = "Failed";
+
+}
+
+// ==========================================
+// FORMAT TIMER
+// ==========================================
+
+function formatGameTime(seconds) {
+
+    let minutes = Math.floor(seconds / 60);
+
+    let remainingSeconds = Math.floor(seconds % 60);
+
+    return (
+        String(minutes).padStart(2, "0") +
+        ":" +
+        String(remainingSeconds).padStart(2, "0")
+    );
+
+}
+
+// ==========================================
+// DRAW HUD PANEL
+// ==========================================
+
+function drawGameHUD(ctx) {
+
+    ctx.save();
+
+    // HUD background
+    ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+
+    ctx.fillRect(10, 10, 270, 225);
+
+    ctx.strokeStyle = "#38bdf8";
+
+    ctx.lineWidth = 2;
+
+    ctx.strokeRect(10, 10, 270, 225);
+
+    // HUD heading
+    ctx.fillStyle = "#38bdf8";
+
+    ctx.font = "bold 19px Arial";
+
+    ctx.fillText("TORQUE TOWER", 25, 38);
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.font = "14px Arial";
+
+    // Level
+    ctx.fillText(
+        "Level: " + gameHUD.currentLevel +
+        " / " + gameHUD.totalLevels,
+        25, 65
+    );
+
+    // Rotation angle
+    ctx.fillText(
+        "Rotation: " +
+        (platformAngle * 180 / Math.PI).toFixed(1) + "°",
+        25, 90
+    );
+
+    // Applied force
+    ctx.fillText(
+        "Applied Force: " +
+        appliedForce.toFixed(1) + " N",
+        25, 115
+    );
+
+    // Remaining force
+    ctx.fillText(
+        "Force Left: " +
+        gameHUD.remainingForce.toFixed(1) +
+        " N",
+        25, 140
+    );
+
+    // Timer
+    ctx.fillText(
+        "Time: " +
+        formatGameTime(gameHUD.remainingTime),
+        25, 165
+    );
+
+    // Player status
+    ctx.fillText(
+        "Player: " + gameHUD.playerStatus,
+        25, 190
+    );
+
+    // Game status
+    ctx.fillStyle =
+        gameHUD.gameStatus === "Running"
+            ? "#2ecc71"
+            : "#facc15";
+
+    ctx.fillText(
+        "Status: " + gameHUD.gameStatus,
+        25, 215
+    );
+
+    ctx.restore();
+
+}
+
+// ==========================================
+// DRAW PROGRESS BAR
+// ==========================================
+
+function drawGameProgress(ctx) {
+
+    const x = 310;
+    const y = 20;
+    const width = 220;
+    const height = 18;
+
+    ctx.save();
+
+    ctx.fillStyle = "#334155";
+
+    ctx.fillRect(x, y, width, height);
+
+    ctx.fillStyle = "#22c55e";
+
+    ctx.fillRect(
+        x,
+        y,
+        width * (gameHUD.progress / 100),
+        height
+    );
+
+    ctx.strokeStyle = "#ffffff";
+
+    ctx.strokeRect(x, y, width, height);
+
+    ctx.fillStyle = "#ffffff";
+
+    ctx.font = "13px Arial";
+
+    ctx.fillText(
+        "Progress: " +
+        gameHUD.progress.toFixed(0) + "%",
+        x,
+        y + 38
+    );
+
+    ctx.restore();
+
+}
+
+// ==========================================
+// PHASE 8 MAIN UPDATE
+// ==========================================
+
+function phase8Update(ctx, timestamp) {
+
+    updateGameTimer(timestamp);
+
+    updateForceResources();
+
+    updatePlayerStatus();
+
+    drawGameHUD(ctx);
+
+    drawGameProgress(ctx);
+
+}
+phase8Update(ctx, timestamp);
+function gameLoop(timestamp) {
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    // Phase 5 - Torque Physics
+    updateTorquePhysics();
+
+    // Phase 4 - Platform
+    drawTorquePlatform(ctx);
+
+    // Phase 6 - Force Controls
+    phase6Update(ctx);
+
+    // Phase 7 - Collision Detection
+    phase7Update(ctx);
+
+    // Phase 8 - HUD
+    phase8Update(ctx, timestamp);
+
+    requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
+if (!consumeForce(forceStrength)) {
+    return;
+}
