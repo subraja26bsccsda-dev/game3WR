@@ -6115,3 +6115,258 @@ function phase22Update(ctx) {
 initializeLevel4Torque();
 level4Update(ctx);
 phase22Update(ctx);
+
+// ==========================================
+// PHASE 23: LEVEL 4 MOVING OBSTACLES
+// ==========================================
+
+const level4MovingObstacles = [
+    {
+        x: 300,
+        y: 390,
+        width: 35,
+        height: 35,
+        minX: 260,
+        maxX: 430,
+        speed: 2,
+        direction: 1,
+        movement: "horizontal"
+    },
+    {
+        x: 510,
+        y: 250,
+        width: 35,
+        height: 35,
+        minX: 470,
+        maxX: 650,
+        speed: 1.8,
+        direction: -1,
+        movement: "horizontal"
+    },
+    {
+        x: 570,
+        y: 350,
+        width: 35,
+        height: 35,
+        minY: 300,
+        maxY: 450,
+        speed: 1.5,
+        direction: 1,
+        movement: "vertical"
+    }
+];
+
+const level4HazardSystem = {
+    collisionCount: 0,
+    warningVisible: false,
+    lastCollisionTime: 0
+};
+
+// Reset moving obstacles
+function resetLevel4MovingObstacles() {
+    level4MovingObstacles[0].x = 300;
+    level4MovingObstacles[0].direction = 1;
+
+    level4MovingObstacles[1].x = 510;
+    level4MovingObstacles[1].direction = -1;
+
+    level4MovingObstacles[2].y = 350;
+    level4MovingObstacles[2].direction = 1;
+
+    level4HazardSystem.collisionCount = 0;
+    level4HazardSystem.warningVisible = false;
+    level4HazardSystem.lastCollisionTime = 0;
+
+    updateLevel4HazardDisplay();
+}
+
+// Update moving obstacles
+function updateLevel4MovingObstacles() {
+    level4MovingObstacles.forEach(obstacle => {
+
+        if (obstacle.movement === "horizontal") {
+            obstacle.x += obstacle.speed * obstacle.direction;
+
+            if (obstacle.x >= obstacle.maxX) {
+                obstacle.x = obstacle.maxX;
+                obstacle.direction = -1;
+            }
+
+            if (obstacle.x <= obstacle.minX) {
+                obstacle.x = obstacle.minX;
+                obstacle.direction = 1;
+            }
+        }
+
+        if (obstacle.movement === "vertical") {
+            obstacle.y += obstacle.speed * obstacle.direction;
+
+            if (obstacle.y >= obstacle.maxY) {
+                obstacle.y = obstacle.maxY;
+                obstacle.direction = -1;
+            }
+
+            if (obstacle.y <= obstacle.minY) {
+                obstacle.y = obstacle.minY;
+                obstacle.direction = 1;
+            }
+        }
+    });
+}
+
+// Draw moving obstacles
+function drawLevel4MovingObstacles(ctx) {
+    level4MovingObstacles.forEach((obstacle, index) => {
+        ctx.save();
+
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height
+        );
+
+        ctx.strokeStyle = "#fecaca";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height
+        );
+
+        // Hazard symbol
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 18px Arial";
+        ctx.fillText(
+            "!",
+            obstacle.x + 13,
+            obstacle.y + 24
+        );
+
+        ctx.restore();
+    });
+}
+
+// Check collisions with moving obstacles
+function checkLevel4MovingObstacleCollision() {
+    if (!player || !player.isAlive) return false;
+
+    const now = Date.now();
+
+    // Prevent repeated collision counting in consecutive frames
+    if (now - level4HazardSystem.lastCollisionTime < 1000) {
+        return false;
+    }
+
+    for (const obstacle of level4MovingObstacles) {
+        if (checkRectangleCollision(player, obstacle)) {
+
+            level4HazardSystem.collisionCount++;
+            level4HazardSystem.warningVisible = true;
+            level4HazardSystem.lastCollisionTime = now;
+
+            // Reset player to starting position
+            player.x = 65;
+            player.y = 445;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            player.onGround = false;
+
+            updateLevel4HazardDisplay();
+
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Update hazard information panel
+function updateLevel4HazardDisplay() {
+    const counter = document.getElementById(
+        "level4HazardCounter"
+    );
+
+    const warning = document.getElementById(
+        "level4HazardWarning"
+    );
+
+    if (counter) {
+        counter.textContent =
+            "Hazard Hits: " + level4HazardSystem.collisionCount;
+    }
+
+    if (warning) {
+        warning.textContent =
+            level4HazardSystem.warningVisible
+                ? "Warning! Avoid moving obstacles."
+                : "Avoid the moving hazards!";
+    }
+}
+
+// Draw hazard HUD
+function drawLevel4HazardHUD(ctx) {
+    ctx.save();
+
+    ctx.fillStyle = "rgba(127, 29, 29, 0.9)";
+    ctx.fillRect(15, 105, 220, 48);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 14px Arial";
+
+    ctx.fillText(
+        "HAZARD HITS: " + level4HazardSystem.collisionCount,
+        28,
+        125
+    );
+
+    ctx.font = "12px Arial";
+    ctx.fillText(
+        "Avoid moving obstacles!",
+        28,
+        143
+    );
+
+    ctx.restore();
+}
+
+// Phase 23 update
+function phase23Update(ctx) {
+    if (gameHUD.gameStatus !== "Running") return;
+
+    // Update Level 4 torque physics
+    updateLevel4TorquePhysics();
+
+    // Move hazards
+    updateLevel4MovingObstacles();
+
+    // Update player physics
+    applyPlayerGravity();
+    checkGroundCollision();
+    checkLevel4ObstacleCollision();
+
+    // Check moving obstacle collision
+    checkLevel4MovingObstacleCollision();
+
+    checkScreenBoundaries();
+
+    // Draw environment
+    drawLevel4Environment(ctx);
+    drawLevel4MovingObstacles(ctx);
+
+    if (typeof drawPlayer === "function") {
+        drawPlayer(ctx);
+    } else if (typeof drawPlayerSprite === "function") {
+        drawPlayerSprite(ctx);
+    }
+
+    // Draw torque and hazard information
+    drawLevel4TorqueHUD(ctx);
+    drawLevel4HazardHUD(ctx);
+}
+initializeLevel4Torque();
+resetLevel4MovingObstacles();
+phase22Update(ctx);
+phase23Update(ctx);

@@ -1116,5 +1116,31 @@ if (gameHUD.currentLevel === 3) {
     font-size: 13px;
     margin-bottom: 10px;
 }
+/* PHASE 23: LEVEL 4 HAZARD PANEL */
+
+#level4HazardPanel {
+    position: absolute;
+    left: 15px;
+    top: 110px;
+    width: 220px;
+    padding: 12px;
+    background: rgba(127, 29, 29, 0.95);
+    color: white;
+    border: 1px solid #f87171;
+    border-radius: 9px;
+    z-index: 15;
+    font-family: Arial, sans-serif;
+}
+
+#level4HazardPanel h3 {
+    margin: 0 0 10px;
+    color: #fecaca;
+    font-size: 15px;
+}
+
+#level4HazardPanel p {
+    margin: 7px 0;
+    font-size: 13px;
+}
 
 
