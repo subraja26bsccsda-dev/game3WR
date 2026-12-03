@@ -5549,3 +5549,303 @@ function drawLevel3ChallengeHUD(ctx) {
 resetLevel3Challenge();
 phase19Update(ctx);
 phase20Update(ctx);
+
+// ==========================================
+// PHASE 21: LEVEL 4 ENVIRONMENT SETUP
+// ==========================================
+
+const level4Environment = {
+    backgroundColor: "#080f24",
+
+    start: {
+        x: 35,
+        y: 485,
+        width: 125,
+        height: 20
+    },
+
+    destination: {
+        x: 650,
+        y: 130,
+        width: 120,
+        height: 20
+    },
+
+    ground: {
+        x: 0,
+        y: 550,
+        width: 800,
+        height: 50
+    },
+
+    platforms: [
+        {
+            pivotX: 210,
+            pivotY: 420,
+            length: 150,
+            height: 18,
+            angle: 0,
+            speed: 0
+        },
+        {
+            pivotX: 390,
+            pivotY: 330,
+            length: 160,
+            height: 18,
+            angle: 0,
+            speed: 0
+        },
+        {
+            pivotX: 570,
+            pivotY: 235,
+            length: 150,
+            height: 18,
+            angle: 0,
+            speed: 0
+        }
+    ],
+
+    obstacles: [
+        { x: 310, y: 465, width: 35, height: 85 },
+        { x: 480, y: 390, width: 35, height: 75 },
+        { x: 610, y: 320, width: 35, height: 70 }
+    ]
+};
+
+// Initialize Level 4
+function initializeLevel4() {
+    gameHUD.currentLevel = 4;
+    gameHUD.remainingTime = 210;
+    gameHUD.timeLimit = 210;
+    gameHUD.maximumForce = 1000;
+    gameHUD.remainingForce = 1000;
+    gameHUD.progress = 0;
+    gameHUD.gameStatus = "Running";
+    gameHUD.playerStatus = "Playing";
+    gameHUD.isCompleted = false;
+
+    // Reset player
+    player.x = 65;
+    player.y = 445;
+    player.velocityX = 0;
+    player.velocityY = 0;
+    player.onGround = false;
+    player.isAlive = true;
+
+    // Reset Level 4 platforms
+    level4Environment.platforms.forEach(platform => {
+        platform.angle = 0;
+        platform.speed = 0;
+    });
+
+    // Reset torque system
+    platformAngle = 0;
+    angularVelocity = 0;
+    angularAcceleration = 0;
+    torque = 0;
+    appliedForce = 0;
+
+    selectedForcePoint = null;
+
+    // Reset force resource if available
+    if (typeof resetForceResource === "function") {
+        resetForceResource(1000);
+    }
+
+    if (typeof resetLevel4Challenge === "function") {
+        resetLevel4Challenge();
+    }
+
+    console.log("Level 4 initialized successfully");
+}
+
+// Draw Level 4 background
+function drawLevel4Background(ctx) {
+    ctx.fillStyle = level4Environment.backgroundColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Background grid
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+    ctx.lineWidth = 1;
+
+    for (let x = 0; x < canvas.width; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+    }
+
+    for (let y = 0; y < canvas.height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+    }
+
+    // Level title
+    ctx.fillStyle = "#e0e7ff";
+    ctx.font = "bold 20px Arial";
+    ctx.fillText("TORQUE TOWER - LEVEL 4", 270, 30);
+}
+
+// Draw a Level 4 platform
+function drawLevel4Platform(ctx, platform, index) {
+    ctx.save();
+
+    ctx.translate(platform.pivotX, platform.pivotY);
+    ctx.rotate(platform.angle);
+
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(
+        -platform.length / 2,
+        -platform.height / 2,
+        platform.length,
+        platform.height
+    );
+
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(
+        -platform.length / 2,
+        -platform.height / 2,
+        platform.length,
+        platform.height
+    );
+
+    ctx.restore();
+
+    // Pivot point
+    ctx.beginPath();
+    ctx.arc(platform.pivotX, platform.pivotY, 9, 0, Math.PI * 2);
+    ctx.fillStyle = "#facc15";
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "12px Arial";
+    ctx.fillText("P" + (index + 1), platform.pivotX - 7, platform.pivotY - 18);
+}
+
+// Draw starting platform
+function drawLevel4Start(ctx) {
+    const start = level4Environment.start;
+
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(start.x, start.y, start.width, start.height);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "13px Arial";
+    ctx.fillText("START", start.x + 35, start.y - 8);
+}
+
+// Draw destination
+function drawLevel4Destination(ctx) {
+    const destination = level4Environment.destination;
+
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(
+        destination.x,
+        destination.y,
+        destination.width,
+        destination.height
+    );
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "13px Arial";
+    ctx.fillText(
+        "FINISH",
+        destination.x + 35,
+        destination.y - 8
+    );
+}
+
+// Draw obstacles
+function drawLevel4Obstacles(ctx) {
+    level4Environment.obstacles.forEach(obstacle => {
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height
+        );
+
+        ctx.strokeStyle = "#fecaca";
+        ctx.strokeRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height
+        );
+    });
+}
+
+// Draw ground
+function drawLevel4Ground(ctx) {
+    const ground = level4Environment.ground;
+
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(
+        ground.x,
+        ground.y,
+        ground.width,
+        ground.height
+    );
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(ground.x, ground.y, ground.width, 5);
+}
+
+// Draw complete Level 4 environment
+function drawLevel4Environment(ctx) {
+    drawLevel4Background(ctx);
+    drawLevel4Ground(ctx);
+    drawLevel4Start(ctx);
+
+    level4Environment.platforms.forEach((platform, index) => {
+        drawLevel4Platform(ctx, platform, index);
+    });
+
+    drawLevel4Obstacles(ctx);
+    drawLevel4Destination(ctx);
+}
+
+// Check Level 4 obstacle collision
+function checkLevel4ObstacleCollision() {
+    for (const obstacle of level4Environment.obstacles) {
+        if (checkRectangleCollision(player, obstacle)) {
+            player.x = 65;
+            player.y = 445;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            player.onGround = false;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Update Level 4 environment
+function level4Update(ctx) {
+    if (gameHUD.gameStatus !== "Running") return;
+
+    applyPlayerGravity();
+
+    checkGroundCollision();
+    checkLevel4ObstacleCollision();
+    checkScreenBoundaries();
+
+    drawLevel4Environment(ctx);
+
+    if (typeof drawPlayer === "function") {
+        drawPlayer(ctx);
+    } else if (typeof drawPlayerSprite === "function") {
+        drawPlayerSprite(ctx);
+    }
+}
+if (levelID === 4) {
+    initializeLevel4();
+}
+if (gameHUD.currentLevel === 4) {
+    level4Update(ctx);
+}
