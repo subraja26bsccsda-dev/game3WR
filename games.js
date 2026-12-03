@@ -5849,3 +5849,269 @@ if (levelID === 4) {
 if (gameHUD.currentLevel === 4) {
     level4Update(ctx);
 }
+
+// ==========================================
+// PHASE 22: LEVEL 4 ADVANCED TORQUE PHYSICS
+// ==========================================
+
+const level4TorqueSystem = {
+    momentOfInertia: 650,
+    angularDamping: 0.985,
+    maximumSpeed: 0.045,
+    maximumAngle: 0.65,
+    currentTorque: 0,
+    selectedPlatform: 0,
+    platforms: []
+};
+
+// Initialize Level 4 torque physics
+function initializeLevel4Torque() {
+    level4TorqueSystem.platforms =
+        level4Environment.platforms.map((platform, index) => ({
+            index: index,
+            momentOfInertia: 650 + index * 100,
+            angularVelocity: 0,
+            angularAcceleration: 0,
+            torque: 0,
+            maximumAngle: 0.65
+        }));
+
+    level4TorqueSystem.currentTorque = 0;
+    level4TorqueSystem.selectedPlatform = 0;
+}
+
+// Calculate torque for a platform
+function calculateLevel4Torque(
+    platform,
+    force,
+    pointX,
+    pointY,
+    directionX,
+    directionY
+) {
+    const distanceX = pointX - platform.pivotX;
+    const distanceY = pointY - platform.pivotY;
+
+    const forceX = directionX * force;
+    const forceY = directionY * force;
+
+    return (distanceX * forceY) - (distanceY * forceX);
+}
+
+// Apply force to the selected Level 4 platform
+function applyLevel4TorqueForce(
+    force,
+    pointX,
+    pointY,
+    directionX,
+    directionY
+) {
+    const index = level4TorqueSystem.selectedPlatform;
+    const platform = level4Environment.platforms[index];
+    const physics = level4TorqueSystem.platforms[index];
+
+    if (!platform || !physics) return;
+
+    const calculatedTorque = calculateLevel4Torque(
+        platform,
+        force,
+        pointX,
+        pointY,
+        directionX,
+        directionY
+    );
+
+    physics.torque = calculatedTorque;
+
+    physics.angularAcceleration =
+        calculatedTorque / physics.momentOfInertia;
+
+    physics.angularVelocity += physics.angularAcceleration;
+
+    physics.angularVelocity = Math.max(
+        -level4TorqueSystem.maximumSpeed,
+        Math.min(
+            level4TorqueSystem.maximumSpeed,
+            physics.angularVelocity
+        )
+    );
+
+    level4TorqueSystem.currentTorque = calculatedTorque;
+}
+
+// Update all three rotating platforms
+function updateLevel4TorquePhysics() {
+    level4Environment.platforms.forEach((platform, index) => {
+        const physics = level4TorqueSystem.platforms[index];
+
+        if (!physics) return;
+
+        physics.angularVelocity *=
+            level4TorqueSystem.angularDamping;
+
+        platform.angle += physics.angularVelocity;
+
+        // Stop platform at its rotation limits
+        if (platform.angle > physics.maximumAngle) {
+            platform.angle = physics.maximumAngle;
+            physics.angularVelocity = 0;
+        }
+
+        if (platform.angle < -physics.maximumAngle) {
+            platform.angle = -physics.maximumAngle;
+            physics.angularVelocity = 0;
+        }
+    });
+}
+
+// Select a platform for applying force
+function selectLevel4Platform(index) {
+    if (index < 0 || index >= level4Environment.platforms.length) {
+        return;
+    }
+
+    level4TorqueSystem.selectedPlatform = index;
+
+    const status = document.getElementById(
+        "level4SelectedPlatform"
+    );
+
+    if (status) {
+        status.textContent = "Selected Platform: " + (index + 1);
+    }
+}
+
+// Apply force using the existing force direction controls
+function applyLevel4SelectedForce() {
+    if (gameHUD.currentLevel !== 4) return;
+
+    const platform =
+        level4Environment.platforms[
+            level4TorqueSystem.selectedPlatform
+        ];
+
+    if (!platform) return;
+
+    const force = Number(
+        document.getElementById("forceStrength")?.value ||
+        forceStrength ||
+        50
+    );
+
+    let directionX = 0;
+    let directionY = 0;
+
+    switch (forceDirection) {
+        case "UP":
+            directionY = -1;
+            break;
+
+        case "DOWN":
+            directionY = 1;
+            break;
+
+        case "LEFT":
+            directionX = -1;
+            break;
+
+        case "RIGHT":
+            directionX = 1;
+            break;
+
+        default:
+            directionY = -1;
+    }
+
+    const pointX =
+        selectedForcePoint?.x ??
+        platform.pivotX + platform.length / 2;
+
+    const pointY =
+        selectedForcePoint?.y ??
+        platform.pivotY;
+
+    // Consume force only if the resource system is available
+    if (
+        typeof consumeLimitedForce === "function" &&
+        !consumeLimitedForce(force)
+    ) {
+        return;
+    }
+
+    applyLevel4TorqueForce(
+        force,
+        pointX,
+        pointY,
+        directionX,
+        directionY
+    );
+}
+
+// Draw Level 4 torque information
+function drawLevel4TorqueHUD(ctx) {
+    const physics =
+        level4TorqueSystem.platforms[
+            level4TorqueSystem.selectedPlatform
+        ];
+
+    if (!physics) return;
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.fillRect(545, 15, 240, 105);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 15px Arial";
+    ctx.fillText("ADVANCED TORQUE", 560, 38);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "13px Arial";
+
+    ctx.fillText(
+        "Platform: " +
+        (level4TorqueSystem.selectedPlatform + 1),
+        560,
+        60
+    );
+
+    ctx.fillText(
+        "Torque: " + physics.torque.toFixed(2),
+        560,
+        80
+    );
+
+    ctx.fillText(
+        "Angular Speed: " +
+        physics.angularVelocity.toFixed(4),
+        560,
+        100
+    );
+
+    ctx.restore();
+}
+
+// Phase 22 update
+function phase22Update(ctx) {
+    if (gameHUD.gameStatus !== "Running") return;
+
+    updateLevel4TorquePhysics();
+
+    applyPlayerGravity();
+    checkGroundCollision();
+    checkLevel4ObstacleCollision();
+    checkScreenBoundaries();
+
+    drawLevel4Environment(ctx);
+
+    if (typeof drawPlayer === "function") {
+        drawPlayer(ctx);
+    } else if (typeof drawPlayerSprite === "function") {
+        drawPlayerSprite(ctx);
+    }
+
+    drawLevel4TorqueHUD(ctx);
+}
+initializeLevel4Torque();
+level4Update(ctx);
+phase22Update(ctx);

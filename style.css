@@ -1077,5 +1077,44 @@ if (gameHUD.currentLevel === 3) {
 #level3ResultPanel button:hover {
     background: #7c3aed;
 }
+/* PHASE 22: LEVEL 4 TORQUE PANEL */
+
+#level4TorquePanel {
+    position: absolute;
+    right: 15px;
+    bottom: 15px;
+    width: 230px;
+    padding: 15px;
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid #38bdf8;
+    border-radius: 10px;
+    color: white;
+    z-index: 20;
+    font-family: Arial, sans-serif;
+}
+
+#level4TorquePanel h3 {
+    color: #38bdf8;
+    margin-top: 0;
+}
+
+#level4TorquePanel button {
+    margin: 4px 2px;
+    padding: 8px;
+    background: #1e40af;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+#level4TorquePanel button:hover {
+    background: #2563eb;
+}
+
+#level4SelectedPlatform {
+    font-size: 13px;
+    margin-bottom: 10px;
+}
 
 
