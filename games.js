@@ -1025,3 +1025,203 @@ function gameLoop(timestamp) {
 }
 
 requestAnimationFrame(gameLoop);
+
+// ======================================
+// PHASE 5 - TORQUE PHYSICS ENGINE
+// ======================================
+
+// Torque Physics Variables
+let appliedForce = 0;
+let torque = 0;
+let angularVelocity = 0;
+let angularAcceleration = 0;
+
+let momentOfInertia = 500;
+let angularDamping = 0.985;
+
+let torqueDirection = "None";
+
+// Platform Physics
+let platformAngle = 0;
+let platformPivotX = 400;
+let platformPivotY = 350;
+let platformLength = 300;
+
+// Force Application Point
+let forcePointX = 0;
+let forcePointY = 0;
+
+// ======================================
+// CALCULATE TORQUE
+// ======================================
+
+function calculateTorque(force, pivotX, pivotY, pointX, pointY, directionX, directionY) {
+
+    // Distance from pivot to force point
+    let distanceX = pointX - pivotX;
+    let distanceY = pointY - pivotY;
+
+    // Torque = r x F (2D cross product)
+    let forceX = directionX * force;
+    let forceY = directionY * force;
+
+    torque = (distanceX * forceY) - (distanceY * forceX);
+
+    // Determine rotation direction
+    if (torque > 0) {
+        torqueDirection = "Anticlockwise";
+    } else if (torque < 0) {
+        torqueDirection = "Clockwise";
+    } else {
+        torqueDirection = "None";
+    }
+
+    return torque;
+}
+
+// ======================================
+// APPLY FORCE TO PLATFORM
+// ======================================
+
+function applyTorqueForce(force, pointX, pointY, directionX, directionY) {
+
+    appliedForce = force;
+
+    forcePointX = pointX;
+    forcePointY = pointY;
+
+    calculateTorque(
+        force,
+        platformPivotX,
+        platformPivotY,
+        pointX,
+        pointY,
+        directionX,
+        directionY
+    );
+
+    // Angular acceleration = Torque / Inertia
+    angularAcceleration = torque / momentOfInertia;
+
+    angularVelocity += angularAcceleration;
+
+    // Limit maximum angular velocity
+    angularVelocity = Math.max(
+        -0.08,
+        Math.min(0.08, angularVelocity)
+    );
+}
+
+// ======================================
+// UPDATE PLATFORM ROTATION
+// ======================================
+
+function updateTorquePhysics() {
+
+    angularVelocity *= angularDamping;
+
+    platformAngle += angularVelocity;
+
+    // Keep platform rotation within limits
+    platformAngle = Math.max(
+        -Math.PI / 3,
+        Math.min(Math.PI / 3, platformAngle)
+    );
+
+    // Stop movement at rotation limits
+    if (
+        Math.abs(platformAngle) >= Math.PI / 3 &&
+        Math.sign(angularVelocity) === Math.sign(platformAngle)
+    ) {
+        angularVelocity = 0;
+    }
+}
+
+// ======================================
+// DRAW ROTATING PLATFORM
+// ======================================
+
+function drawTorquePlatform(ctx) {
+
+    ctx.save();
+
+    ctx.translate(platformPivotX, platformPivotY);
+    ctx.rotate(platformAngle);
+
+    // Platform body
+    ctx.fillStyle = "#3498db";
+    ctx.fillRect(
+        -platformLength / 2,
+        -10,
+        platformLength,
+        20
+    );
+
+    // Platform border
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(
+        -platformLength / 2,
+        -10,
+        platformLength,
+        20
+    );
+
+    ctx.restore();
+
+    // Draw pivot
+    ctx.beginPath();
+    ctx.arc(platformPivotX, platformPivotY, 9, 0, Math.PI * 2);
+    ctx.fillStyle = "#f1c40f";
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+// ======================================
+// DISPLAY TORQUE INFORMATION
+// ======================================
+
+function drawTorqueHUD(ctx) {
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "16px Arial";
+
+    ctx.fillText("Force: " + appliedForce.toFixed(2) + " N", 20, 30);
+
+    ctx.fillText("Torque: " + torque.toFixed(2) + " Nm", 20, 55);
+
+    ctx.fillText(
+        "Direction: " + torqueDirection,
+        20,
+        80
+    );
+
+    ctx.fillText(
+        "Angle: " + (platformAngle * 180 / Math.PI).toFixed(2) + "°",
+        20,
+        105
+    );
+}
+
+// ======================================
+// PHASE 5 UPDATE FUNCTION
+// ======================================
+
+function phase5Update(ctx) {
+
+    updateTorquePhysics();
+
+    drawTorquePlatform(ctx);
+
+    drawTorqueHUD(ctx);
+}
+phase5Update(ctx);
+applyTorqueForce(
+    50,
+    platformPivotX + 100,
+    platformPivotY,
+    0,
+    -1
+);
