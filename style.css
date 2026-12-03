@@ -448,3 +448,43 @@ footer {
     color: #f5c45e;
     background: #101b35;
 }
+
+/* PHASE 6 - FORCE CONTROLS */
+
+#forceControls {
+    background: #172554;
+    color: white;
+    padding: 15px;
+    margin: 10px auto;
+    border-radius: 12px;
+    text-align: center;
+    max-width: 500px;
+}
+
+#forceControls h3 {
+    color: #38bdf8;
+}
+
+#forceControls label {
+    display: block;
+    margin: 10px;
+}
+
+#forceControls input {
+    width: 80%;
+    cursor: pointer;
+}
+
+#forceControls button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    margin: 5px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#forceControls button:hover {
+    background: #0ea5e9;
+}

@@ -1225,3 +1225,289 @@ applyTorqueForce(
     0,
     -1
 );
+
+ // ==========================================
+ // PHASE 6 - FORCE APPLICATION CONTROLS
+ // ==========================================
+
+// Force Control Variables
+let selectedForcePoint = null;
+let forceStrength = 50;
+let forceDirection = "UP";
+let showForceArrow = false;
+
+let mouseX = 0;
+let mouseY = 0;
+
+let isForceSelected = false;
+
+// ==========================================
+// MOUSE POSITION TRACKING
+// ==========================================
+
+canvas.addEventListener("mousemove", function(event) {
+
+    const rect = canvas.getBoundingClientRect();
+
+    mouseX = (event.clientX - rect.left) * canvas.width / rect.width;
+    mouseY = (event.clientY - rect.top) * canvas.height / rect.height;
+
+});
+
+// ==========================================
+// SELECT FORCE APPLICATION POINT
+// ==========================================
+
+canvas.addEventListener("click", function(event) {
+
+    const rect = canvas.getBoundingClientRect();
+
+    const clickX = (event.clientX - rect.left) * canvas.width / rect.width;
+    const clickY = (event.clientY - rect.top) * canvas.height / rect.height;
+
+    // Convert click position into platform-local coordinates
+    const dx = clickX - platformPivotX;
+    const dy = clickY - platformPivotY;
+
+    const cos = Math.cos(platformAngle);
+    const sin = Math.sin(platformAngle);
+
+    const localX = dx * cos + dy * sin;
+    const localY = -dx * sin + dy * cos;
+
+    // Check whether click is on the platform
+    if (
+        Math.abs(localX) <= platformLength / 2 &&
+        Math.abs(localY) <= 20
+    ) {
+
+        selectedForcePoint = {
+            x: clickX,
+            y: clickY
+        };
+
+        isForceSelected = true;
+        showForceArrow = true;
+
+        // Apply force based on selected direction
+        applySelectedForce();
+
+    }
+
+});
+
+// ==========================================
+// APPLY SELECTED FORCE
+// ==========================================
+
+function applySelectedForce() {
+
+    if (!selectedForcePoint) return;
+
+    let directionX = 0;
+    let directionY = 0;
+
+    switch (forceDirection) {
+
+        case "UP":
+            directionY = -1;
+            break;
+
+        case "DOWN":
+            directionY = 1;
+            break;
+
+        case "LEFT":
+            directionX = -1;
+            break;
+
+        case "RIGHT":
+            directionX = 1;
+            break;
+    }
+
+    // Apply force using Phase 5 physics
+    applyTorqueForce(
+        forceStrength,
+        selectedForcePoint.x,
+        selectedForcePoint.y,
+        directionX,
+        directionY
+    );
+}
+
+// ==========================================
+// CHANGE FORCE STRENGTH
+// ==========================================
+
+function changeForceStrength(value) {
+
+    forceStrength = Math.max(
+        0,
+        Math.min(100, Number(value))
+    );
+
+}
+
+// ==========================================
+// CHANGE FORCE DIRECTION
+// ==========================================
+
+function changeForceDirection(direction) {
+
+    forceDirection = direction;
+
+    // Apply new force at selected point
+    if (selectedForcePoint) {
+        applySelectedForce();
+    }
+
+}
+
+// ==========================================
+// DRAW SELECTED FORCE POINT
+// ==========================================
+
+function drawForcePoint(ctx) {
+
+    if (!selectedForcePoint || !isForceSelected) return;
+
+    ctx.beginPath();
+
+    ctx.arc(
+        selectedForcePoint.x,
+        selectedForcePoint.y,
+        8,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fillStyle = "#ff4757";
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+}
+
+// ==========================================
+// DRAW FORCE DIRECTION ARROW
+// ==========================================
+
+function drawForceArrow(ctx) {
+
+    if (!showForceArrow || !selectedForcePoint) return;
+
+    let dx = 0;
+    let dy = 0;
+
+    switch (forceDirection) {
+
+        case "UP":
+            dy = -45;
+            break;
+
+        case "DOWN":
+            dy = 45;
+            break;
+
+        case "LEFT":
+            dx = -45;
+            break;
+
+        case "RIGHT":
+            dx = 45;
+            break;
+    }
+
+    const startX = selectedForcePoint.x;
+    const startY = selectedForcePoint.y;
+
+    const endX = startX + dx;
+    const endY = startY + dy;
+
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+
+    ctx.strokeStyle = "#2ecc71";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Arrow head
+    const angle = Math.atan2(dy, dx);
+    const headLength = 12;
+
+    ctx.beginPath();
+    ctx.moveTo(endX, endY);
+
+    ctx.lineTo(
+        endX - headLength * Math.cos(angle - Math.PI / 6),
+        endY - headLength * Math.sin(angle - Math.PI / 6)
+    );
+
+    ctx.lineTo(
+        endX - headLength * Math.cos(angle + Math.PI / 6),
+        endY - headLength * Math.sin(angle + Math.PI / 6)
+    );
+
+    ctx.closePath();
+
+    ctx.fillStyle = "#2ecc71";
+    ctx.fill();
+
+}
+
+// ==========================================
+// FORCE CONTROL HUD
+// ==========================================
+
+function drawForceControlHUD(ctx) {
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "16px Arial";
+
+    ctx.fillText(
+        "Force Strength: " + forceStrength + " N",
+        20,
+        140
+    );
+
+    ctx.fillText(
+        "Force Direction: " + forceDirection,
+        20,
+        165
+    );
+
+    ctx.fillText(
+        "Selected Point: " +
+        (isForceSelected ? "Selected" : "Not Selected"),
+        20,
+        190
+    );
+
+}
+
+// ==========================================
+// PHASE 6 MAIN UPDATE
+// ==========================================
+
+function phase6Update(ctx) {
+
+    drawForcePoint(ctx);
+
+    drawForceArrow(ctx);
+
+    drawForceControlHUD(ctx);
+
+}
+phase6Update(ctx);
+updateTorquePhysics();
+
+// Draw platform and HUD
+drawTorquePlatform(ctx);
+drawTorqueHUD(ctx);
+
+// Phase 6 controls
+phase6Update(ctx);

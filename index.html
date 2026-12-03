@@ -239,3 +239,30 @@
 </body>
 
 </html>
+<div id="forceControls">
+
+    <h3>TORQUE CONTROLS</h3>
+
+    <label>Force Strength</label>
+
+    <input type="range" min="0" max="100" value="50" oninput="changeForceStrength(this.value)">
+
+    <label>Force Direction</label>
+
+    <button onclick="changeForceDirection('UP')">
+        UP
+    </button>
+
+    <button onclick="changeForceDirection('DOWN')">
+        DOWN
+    </button>
+
+    <button onclick="changeForceDirection('LEFT')">
+        LEFT
+    </button>
+
+    <button onclick="changeForceDirection('RIGHT')">
+        RIGHT
+    </button>
+
+</div>
