@@ -3493,3 +3493,290 @@ function gameLoop(timestamp) {
 
     requestAnimationFrame(gameLoop);
 }
+// ========================================
+// PHASE 13: LEVEL 2 ENVIRONMENT
+// ========================================
+
+const level2Environment = {
+    backgroundColor: "#10152e",
+
+    startPlatform: {
+        x: 40,
+        y: 470,
+        width: 140,
+        height: 20
+    },
+
+    destinationPlatform: {
+        x: 620,
+        y: 180,
+        width: 140,
+        height: 20
+    },
+
+    ground: {
+        x: 0,
+        y: 550,
+        width: 800,
+        height: 50
+    },
+
+    platforms: [
+        {
+            pivotX: 260,
+            pivotY: 390,
+            length: 180,
+            height: 18,
+            angle: 0,
+            speed: 0
+        },
+        {
+            pivotX: 490,
+            pivotY: 280,
+            length: 180,
+            height: 18,
+            angle: 0,
+            speed: 0
+        }
+    ],
+
+    obstacles: [
+        {
+            x: 360,
+            y: 465,
+            width: 35,
+            height: 85
+        },
+        {
+            x: 550,
+            y: 400,
+            width: 35,
+            height: 75
+        }
+    ]
+};
+
+// Initialize Level 2
+function initializeLevel2() {
+
+    gameHUD.currentLevel = 2;
+    gameHUD.gameStatus = "Running";
+    gameHUD.playerStatus = "Playing";
+
+    gameHUD.remainingTime = 150;
+    gameHUD.timeLimit = 150;
+
+    gameHUD.remainingForce = 650;
+    gameHUD.maximumForce = 650;
+    gameHUD.progress = 0;
+
+    player.x = 70;
+    player.y = 430;
+    player.velocityX = 0;
+    player.velocityY = 0;
+    player.onGround = false;
+    player.isAlive = true;
+
+    level2Environment.platforms.forEach(platform => {
+        platform.angle = 0;
+        platform.speed = 0;
+    });
+
+    // Reset primary torque platform
+    platformAngle = 0;
+    angularVelocity = 0;
+    angularAcceleration = 0;
+    torque = 0;
+    appliedForce = 0;
+
+    if (typeof selectedForcePoint !== "undefined") {
+        selectedForcePoint = null;
+    }
+
+    if (typeof level2Update !== "undefined") {
+        level2Environment.active = true;
+    }
+
+    console.log("Level 2 initialized!");
+}
+
+// Draw Level 2 background
+function drawLevel2Background(ctx) {
+
+    const gradient = ctx.createLinearGradient(
+        0, 0, 800, 600
+    );
+
+    gradient.addColorStop(0, "#10152e");
+    gradient.addColorStop(1, "#263b69");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 800, 600);
+
+    // Tower grid
+    ctx.strokeStyle = "rgba(100, 180, 255, 0.15)";
+    ctx.lineWidth = 1;
+
+    for (let x = 0; x <= 800; x += 50) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 600);
+        ctx.stroke();
+    }
+
+    for (let y = 0; y <= 600; y += 50) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(800, y);
+        ctx.stroke();
+    }
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 25px Arial";
+    ctx.fillText("TORQUE TOWER - LEVEL 2", 230, 40);
+}
+
+// Draw a platform
+function drawLevel2Platform(ctx, platform) {
+
+    ctx.save();
+
+    ctx.translate(platform.pivotX, platform.pivotY);
+    ctx.rotate(platform.angle);
+
+    ctx.fillStyle = "#38bdf8";
+    ctx.shadowColor = "#38bdf8";
+    ctx.shadowBlur = 12;
+
+    ctx.fillRect(
+        -platform.length / 2,
+        -platform.height / 2,
+        platform.length,
+        platform.height
+    );
+
+    ctx.restore();
+
+    // Pivot
+    ctx.beginPath();
+    ctx.arc(platform.pivotX, platform.pivotY, 9, 0, Math.PI * 2);
+
+    ctx.fillStyle = "#facc15";
+    ctx.fill();
+}
+
+// Draw starting platform
+function drawLevel2StartPlatform(ctx) {
+
+    const p = level2Environment.startPlatform;
+
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(p.x, p.y, p.width, p.height);
+}
+
+// Draw destination
+function drawLevel2Destination(ctx) {
+
+    const p = level2Environment.destinationPlatform;
+
+    ctx.fillStyle = "#facc15";
+    ctx.shadowColor = "#facc15";
+    ctx.shadowBlur = 15;
+
+    ctx.fillRect(p.x, p.y, p.width, p.height);
+
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "14px Arial";
+    ctx.fillText("DESTINATION", p.x + 20, p.y - 10);
+}
+
+// Draw obstacles
+function drawLevel2Obstacles(ctx) {
+
+    level2Environment.obstacles.forEach(obstacle => {
+
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(
+            obstacle.x,
+            obstacle.y,
+            obstacle.width,
+            obstacle.height
+        );
+
+        ctx.fillStyle = "#fca5a5";
+        ctx.fillRect(
+            obstacle.x + 5,
+            obstacle.y + 5,
+            obstacle.width - 10,
+            8
+        );
+    });
+}
+
+// Draw ground
+function drawLevel2Ground(ctx) {
+
+    const g = level2Environment.ground;
+
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(g.x, g.y, g.width, g.height);
+}
+
+// Draw complete Level 2 environment
+function drawLevel2Environment(ctx) {
+
+    drawLevel2Background(ctx);
+    drawLevel2Ground(ctx);
+    drawLevel2StartPlatform(ctx);
+
+    level2Environment.platforms.forEach(platform => {
+        drawLevel2Platform(ctx, platform);
+    });
+
+    drawLevel2Destination(ctx);
+    drawLevel2Obstacles(ctx);
+}
+function checkLevel2ObstacleCollision() {
+
+    for (const obstacle of level2Environment.obstacles) {
+
+        if (checkRectangleCollision(player, obstacle)) {
+
+            player.x = 70;
+            player.y = 430;
+
+            player.velocityX = 0;
+            player.velocityY = 0;
+
+            return true;
+        }
+    }
+
+    return false;
+}
+function level2Update(ctx) {
+
+    applyPlayerGravity();
+
+    checkGroundCollision();
+
+    checkLevel2ObstacleCollision();
+
+    checkScreenBoundaries();
+
+    drawLevel2Environment(ctx);
+
+    drawCollisionPlayer(ctx);
+}
+if (levelID === 2) {
+    initializeLevel2();
+}
+if (gameHUD.currentLevel === 1) {
+    level1Update(ctx);
+}
+
+if (gameHUD.currentLevel === 2) {
+    level2Update(ctx);
+}
