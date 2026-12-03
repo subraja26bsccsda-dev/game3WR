@@ -2260,3 +2260,367 @@ requestAnimationFrame(gameLoop);
 if (!consumeForce(forceStrength)) {
     return;
 }
+
+// ==========================================
+// PHASE 9 - LEVEL SELECTION SYSTEM
+// ==========================================
+
+// Level configuration
+const gameLevels = [
+    {
+        id: 1,
+        name: "Level 1",
+        difficulty: "Easy",
+        description: "Learn basic torque mechanics",
+        unlocked: true
+    },
+    {
+        id: 2,
+        name: "Level 2",
+        difficulty: "Medium",
+        description: "Master switches and force resources",
+        unlocked: false
+    },
+    {
+        id: 3,
+        name: "Level 3",
+        difficulty: "Hard",
+        description: "Balance multiple rotating platforms",
+        unlocked: false
+    },
+    {
+        id: 4,
+        name: "Level 4",
+        difficulty: "Very Hard",
+        description: "Complete the ultimate Torque Tower",
+        unlocked: false
+    }
+];
+
+// ==========================================
+// LOAD SAVED PROGRESS
+// ==========================================
+
+let levelProgress = {
+    unlockedLevel: 1,
+    completedLevels: []
+};
+
+function loadLevelProgress() {
+
+    try {
+        const savedData = localStorage.getItem(
+            "torqueTowerProgress"
+        );
+
+        if (savedData) {
+
+            const parsedData = JSON.parse(savedData);
+
+            const unlocked = Number(parsedData.unlockedLevel);
+
+            if (
+                Number.isInteger(unlocked) &&
+                unlocked >= 1 &&
+                unlocked <= 4 &&
+                Array.isArray(parsedData.completedLevels)
+            ) {
+
+                levelProgress.unlockedLevel = unlocked;
+
+                levelProgress.completedLevels =
+                    parsedData.completedLevels.filter(level =>
+                        Number.isInteger(level) &&
+                        level >= 1 &&
+                        level <= 4
+                    );
+
+            }
+
+        }
+
+    } catch (error) {
+        console.error("Unable to load level progress:", error);
+    }
+
+    updateUnlockedLevels();
+}
+
+// ==========================================
+// SAVE LEVEL PROGRESS
+// ==========================================
+
+function saveLevelProgress() {
+
+    try {
+
+        localStorage.setItem(
+            "torqueTowerProgress",
+            JSON.stringify(levelProgress)
+        );
+
+    } catch (error) {
+
+        console.error("Unable to save progress:", error);
+
+    }
+
+}
+
+// ==========================================
+// UPDATE UNLOCKED LEVELS
+// ==========================================
+
+function updateUnlockedLevels() {
+
+    gameLevels.forEach(level => {
+
+        level.unlocked =
+            level.id <= levelProgress.unlockedLevel;
+
+    });
+
+}
+
+// ==========================================
+// DISPLAY LEVEL SELECTION
+// ==========================================
+
+function displayLevelSelection() {
+
+    const container = document.getElementById(
+        "levelSelection"
+    );
+
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    gameLevels.forEach(level => {
+
+        const completed =
+            levelProgress.completedLevels.includes(level.id);
+
+        const button = document.createElement("button");
+
+        button.className = level.unlocked
+            ? "level-card unlocked"
+            : "level-card locked";
+
+        button.disabled = !level.unlocked;
+
+        button.innerHTML = `
+            <h3>${level.name}</h3>
+            <p>${level.difficulty}</p>
+            <p>${level.description}</p>
+            <span>
+                ${
+                    completed
+                    ? "Completed"
+                    : level.unlocked
+                    ? "Unlocked"
+                    : "Locked 🔒"
+                }
+            </span>
+        `;
+
+        if (level.unlocked) {
+
+            button.addEventListener("click", () => {
+
+                selectGameLevel(level.id);
+
+            });
+
+        }
+
+        container.appendChild(button);
+
+    });
+
+}
+
+// ==========================================
+// SELECT A LEVEL
+// ==========================================
+
+function selectGameLevel(levelID) {
+
+    const selectedLevel = gameLevels.find(
+        level => level.id === levelID
+    );
+
+    if (!selectedLevel || !selectedLevel.unlocked) {
+        return;
+    }
+
+    gameHUD.currentLevel = levelID;
+
+    gameHUD.gameStatus = "Running";
+
+    gameHUD.playerStatus = "Playing";
+
+    gameHUD.isCompleted = false;
+
+    gameHUD.progress = 0;
+
+    gameHUD.remainingTime = gameHUD.timeLimit;
+
+    gameHUD.remainingForce = gameHUD.maximumForce;
+
+    lastTimerUpdate = 0;
+
+    // Reset player if Phase 7 exists
+    if (typeof player !== "undefined") {
+
+        player.x = 100;
+        player.y = 200;
+
+        player.velocityX = 0;
+        player.velocityY = 0;
+
+        player.onGround = false;
+        player.isAlive = true;
+
+    }
+
+    // Reset platform physics
+    platformAngle = 0;
+    angularVelocity = 0;
+    torque = 0;
+    appliedForce = 0;
+
+    selectedForcePoint = null;
+    isForceSelected = false;
+    showForceArrow = false;
+
+    // Hide level selection
+    document.getElementById(
+        "levelSelection"
+    ).style.display = "none";
+
+    // Show game canvas
+    canvas.style.display = "block";
+
+    console.log("Starting Level " + levelID);
+
+}
+
+// ==========================================
+// COMPLETE A LEVEL
+// ==========================================
+
+function completeSelectedLevel() {
+
+    const currentLevel = gameHUD.currentLevel;
+
+    if (
+        levelProgress.completedLevels.includes(currentLevel)
+    ) {
+        // Keep existing completion record
+    } else {
+
+        levelProgress.completedLevels.push(currentLevel);
+
+    }
+
+    // Unlock the next level
+    if (currentLevel < 4) {
+
+        levelProgress.unlockedLevel = Math.max(
+            levelProgress.unlockedLevel,
+            currentLevel + 1
+        );
+
+    }
+
+    updateUnlockedLevels();
+
+    saveLevelProgress();
+
+    gameHUD.isCompleted = true;
+
+    gameHUD.gameStatus = "Level Completed";
+
+    gameHUD.playerStatus = "Completed";
+
+    gameHUD.progress = 100;
+
+    // Display updated levels
+    displayLevelSelection();
+
+    document.getElementById(
+        "levelSelection"
+    ).style.display = "block";
+
+    canvas.style.display = "none";
+
+}
+
+// ==========================================
+// RETURN TO LEVEL SELECTION
+// ==========================================
+
+function returnToLevelSelection() {
+
+    gameHUD.gameStatus = "Paused";
+
+    canvas.style.display = "none";
+
+    document.getElementById(
+        "levelSelection"
+    ).style.display = "block";
+
+    displayLevelSelection();
+
+}
+
+// ==========================================
+// RESET ALL LEVEL PROGRESS
+// ==========================================
+
+function resetLevelProgress() {
+
+    const confirmReset = confirm(
+        "Are you sure you want to reset all level progress?"
+    );
+
+    if (!confirmReset) return;
+
+    levelProgress = {
+        unlockedLevel: 1,
+        completedLevels: []
+    };
+
+    updateUnlockedLevels();
+
+    saveLevelProgress();
+
+    displayLevelSelection();
+
+}
+
+// ==========================================
+// INITIALIZE LEVEL SYSTEM
+// ==========================================
+
+function initializeLevelSystem() {
+
+    loadLevelProgress();
+
+    displayLevelSelection();
+
+}
+
+// Start level selection after page loads
+window.addEventListener(
+    "DOMContentLoaded",
+    initializeLevelSystem
+);
+const container = document.getElementById(
+    "levelSelection"
+);
+const container = document.getElementById(
+    "levelCards"
+);
+completeSelectedLevel();
