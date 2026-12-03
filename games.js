@@ -3950,3 +3950,152 @@ resetLevel2Switches();
 if (gameHUD.currentLevel === 2) {
     phase14Update(ctx);
 }
+// ========================================
+// PHASE 15: LIMITED FORCE RESOURCE SYSTEM
+// ========================================
+
+const forceResource = {
+    maximum: 650,
+    remaining: 650,
+    lowEnergyLimit: 150,
+    warningShown: false
+};
+
+// Reset force energy
+function resetForceResource(amount = 650) {
+
+    forceResource.maximum = amount;
+    forceResource.remaining = amount;
+    forceResource.warningShown = false;
+
+    // Keep the existing HUD synchronized
+    if (typeof gameHUD !== "undefined") {
+        gameHUD.maximumForce = amount;
+        gameHUD.remainingForce = amount;
+    }
+
+    updateForceResourceDisplay();
+}
+
+// Consume force energy
+function consumeLimitedForce(amount) {
+
+    amount = Number(amount);
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        return false;
+    }
+
+    if (forceResource.remaining < amount) {
+        showForceWarning("Not enough force energy!");
+        return false;
+    }
+
+    forceResource.remaining -= amount;
+
+    if (typeof gameHUD !== "undefined") {
+        gameHUD.remainingForce = forceResource.remaining;
+    }
+
+    if (
+        forceResource.remaining <= forceResource.lowEnergyLimit &&
+        !forceResource.warningShown
+    ) {
+        forceResource.warningShown = true;
+        showForceWarning("Warning: Force energy is low!");
+    }
+
+    updateForceResourceDisplay();
+
+    return true;
+}
+
+// Display warning messages
+function showForceWarning(message) {
+
+    const warning = document.getElementById("forceWarning");
+
+    if (warning) {
+        warning.textContent = message;
+        warning.style.display = "block";
+    }
+
+    console.log(message);
+}
+
+// Update force energy display
+function updateForceResourceDisplay() {
+
+    const value = document.getElementById("forceEnergyValue");
+    const bar = document.getElementById("forceEnergyBar");
+
+    const percentage =
+        (forceResource.remaining / forceResource.maximum) * 100;
+
+    if (value) {
+        value.textContent =
+            forceResource.remaining + " / " +
+            forceResource.maximum;
+    }
+
+    if (bar) {
+        bar.style.width = percentage + "%";
+
+        if (percentage <= 20) {
+            bar.style.background = "#ef4444";
+        } else if (percentage <= 50) {
+            bar.style.background = "#facc15";
+        } else {
+            bar.style.background = "#22c55e";
+        }
+    }
+}
+
+// Hide warning when the player applies a valid action
+function hideForceWarning() {
+
+    const warning = document.getElementById("forceWarning");
+
+    if (warning) {
+        warning.style.display = "none";
+    }
+}
+
+// Phase 15 initialization
+function initializePhase15() {
+    resetForceResource(650);
+    hideForceWarning();
+}
+// Consume energy only when a new force is applied
+if (!consumeLimitedForce(forceStrength)) {
+    return;
+}
+
+hideForceWarning();
+function applySelectedForce() {
+
+    if (!selectedForcePoint) return;
+
+    let directionX = 0;
+    let directionY = 0;
+
+    if (forceDirection === "UP") directionY = -1;
+    if (forceDirection === "DOWN") directionY = 1;
+    if (forceDirection === "LEFT") directionX = -1;
+    if (forceDirection === "RIGHT") directionX = 1;
+
+    if (!consumeLimitedForce(forceStrength)) {
+        return;
+    }
+
+    hideForceWarning();
+
+    applyTorqueForce(
+        forceStrength,
+        selectedForcePoint.x,
+        selectedForcePoint.y,
+        directionX,
+        directionY
+    );
+}
+initializePhase15();
