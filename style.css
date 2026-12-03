@@ -793,4 +793,28 @@ footer {
 .result-box button:hover {
     background: #0284c7;
 }
+/* PHASE 14: SWITCH PANEL */
+
+#level2SwitchPanel {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 240px;
+    padding: 15px;
+    background: rgba(15, 23, 42, 0.95);
+    color: white;
+    border: 2px solid #f97316;
+    border-radius: 10px;
+    z-index: 5;
+}
+
+#level2SwitchPanel h3 {
+    color: #facc15;
+    font-size: 16px;
+}
+
+#level2SwitchPanel p {
+    font-size: 13px;
+    line-height: 1.5;
+}
 

@@ -3780,3 +3780,173 @@ if (gameHUD.currentLevel === 1) {
 if (gameHUD.currentLevel === 2) {
     level2Update(ctx);
 }
+// ========================================
+// PHASE 14: ENVIRONMENTAL SWITCHES
+// ========================================
+
+const level2Switches = [
+    {
+        id: 1,
+        x: 190,
+        y: 445,
+        width: 30,
+        height: 25,
+        activated: false,
+        platformIndex: 0,
+        rotationDirection: -1
+    },
+    {
+        id: 2,
+        x: 420,
+        y: 340,
+        width: 30,
+        height: 25,
+        activated: false,
+        platformIndex: 1,
+        rotationDirection: 1
+    }
+];
+
+// Reset switches whenever Level 2 starts
+function resetLevel2Switches() {
+
+    level2Switches.forEach(sw => {
+        sw.activated = false;
+    });
+}
+
+// Detect player touching switches
+function checkLevel2SwitchCollisions() {
+
+    level2Switches.forEach(sw => {
+
+        if (!sw.activated &&
+            checkRectangleCollision(player, sw)) {
+
+            activateLevel2Switch(sw);
+        }
+    });
+}
+
+// Activate the switch
+function activateLevel2Switch(sw) {
+
+    if (sw.activated) return;
+
+    sw.activated = true;
+
+    const platform =
+        level2Environment.platforms[sw.platformIndex];
+
+    if (platform) {
+        platform.speed = sw.rotationDirection * 0.025;
+    }
+
+    console.log("Switch " + sw.id + " activated!");
+
+    updateLevel2SwitchStatus();
+}
+
+// Draw switches
+function drawLevel2Switches(ctx) {
+
+    level2Switches.forEach(sw => {
+
+        ctx.save();
+
+        ctx.fillStyle = sw.activated
+            ? "#22c55e"
+            : "#f97316";
+
+        ctx.shadowColor = sw.activated
+            ? "#22c55e"
+            : "#f97316";
+
+        ctx.shadowBlur = sw.activated ? 18 : 8;
+
+        ctx.fillRect(
+            sw.x,
+            sw.y,
+            sw.width,
+            sw.height
+        );
+
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 12px Arial";
+
+        ctx.fillText(
+            sw.activated ? "ON" : "OFF",
+            sw.x + 5,
+            sw.y + 17
+        );
+
+        ctx.restore();
+    });
+}
+
+// Update platform rotation
+function updateLevel2SwitchPlatforms() {
+
+    level2Environment.platforms.forEach(platform => {
+
+        if (platform.speed !== 0) {
+
+            platform.angle += platform.speed;
+
+            // Stop rotation at the safe angle
+            platform.angle = Math.max(
+                -0.6,
+                Math.min(0.6, platform.angle)
+            );
+
+            if (
+                Math.abs(platform.angle) >= 0.6
+            ) {
+                platform.speed = 0;
+            }
+        }
+    });
+}
+
+// Display switch status
+function updateLevel2SwitchStatus() {
+
+    const status =
+        document.getElementById("level2SwitchStatus");
+
+    if (!status) return;
+
+    const activatedCount =
+        level2Switches.filter(sw => sw.activated).length;
+
+    status.textContent =
+        "Switches Activated: " +
+        activatedCount + " / " + level2Switches.length;
+}
+
+// Updated Level 2 environment drawing
+function drawLevel2EnvironmentWithSwitches(ctx) {
+
+    drawLevel2Environment(ctx);
+    drawLevel2Switches(ctx);
+}
+
+// Phase 14 update
+function phase14Update(ctx) {
+
+    updateLevel2SwitchPlatforms();
+
+    checkLevel2SwitchCollisions();
+
+    drawLevel2EnvironmentWithSwitches(ctx);
+
+    drawCollisionPlayer(ctx);
+
+    updateLevel2SwitchStatus();
+}
+resetLevel2Switches();
+if (gameHUD.currentLevel === 2) {
+    phase14Update(ctx);
+}
